@@ -573,9 +573,13 @@ caso('PATCH sin campos → 400',
 caso('PATCH con estado inválido → 400',
      lambda: estado_esperado(http('PATCH', f'/api/proyectos/{PROYECTO}',
                                   {'estado': 'EN_OBRA'}, token=TOKEN['admin'])[0], [400]))
-caso('PATCH con estado válido → 200',
+# HU-38: el estado solo cambia por sus transiciones, con motivo; la edición no lo toca.
+caso('PATCH con estado válido → 400, no cambia el estado',
      lambda: estado_esperado(http('PATCH', f'/api/proyectos/{PROYECTO}',
-                                  {'estado': 'EN_EJECUCION'}, token=TOKEN['admin'])[0], [200]))
+                                  {'estado': 'EN_EJECUCION'}, token=TOKEN['admin'])[0], [400]))
+caso('iniciar un proyecto en planificación → 200',
+     lambda: estado_esperado(http('PATCH', f'/api/proyectos/{PROYECTO}/iniciar',
+                                  {'motivo': 'Inicio de obra de prueba'}, token=TOKEN['admin'])[0], [200]))
 caso('PATCH de un proyecto inexistente → 404',
      lambda: estado_esperado(http('PATCH', '/api/proyectos/999999',
                                   {'estado': 'PAUSADO'}, token=TOKEN['admin'])[0], [404]))
