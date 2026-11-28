@@ -3,7 +3,6 @@ import Modal from './Modal.jsx'
 import { Interruptor } from './FiltrosControles.jsx'
 import { historialAsignacionesApi } from '../services/asignaciones'
 import { fmtFecha } from '../lib/format.js'
-import { descargarBlob } from '../lib/descargar.js'
 
 /**
  * HU-06 · historial de asignaciones de un trabajador.
@@ -60,10 +59,10 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
       const res = await historialAsignacionesApi.documento(trabajador.id, {
         incluir_inactivos: incluirInactivos,
       })
-      const nombre =
-        /filename="([^"]+)"/.exec(res.headers?.['content-disposition'] ?? '')?.[1] ??
-        'historial-asignaciones.html'
-      descargarBlob(res.data, nombre)
+      // HU-06: el documento abre el diálogo de impresión para guardarlo como PDF.
+      const url = URL.createObjectURL(res.data)
+      window.open(url, '_blank')
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
     } catch {
       setError('No se pudo generar el documento del historial.')
     }
@@ -83,7 +82,7 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
             Incluir proyectos dados de baja
           </Interruptor>
           <button type="button" className="btn-ghost" onClick={descargar} disabled={cargando || !datos}>
-            Descargar documento
+            PDF / imprimir
           </button>
         </div>
 
