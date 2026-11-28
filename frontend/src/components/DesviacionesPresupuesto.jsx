@@ -14,7 +14,6 @@ import {
   YAxis,
 } from 'recharts'
 import { costosApi } from '../services/costos'
-import { proyectosApi } from '../services/proyectos'
 import { useRecurso } from '../hooks/useRecurso'
 import { fmtCOP, fmtFechaHora } from '../lib/format.js'
 
@@ -43,7 +42,8 @@ const ESTADOS = [
   { valor: 'FINALIZADO', etiqueta: 'Finalizado' },
 ]
 
-export default function DesviacionesPresupuesto({ estado = '' }) {
+/** `version` cambia al consolidar un costo y obliga a volver a consultar. */
+export default function DesviacionesPresupuesto({ estado = '', version = '' }) {
   const [proyectoId, setProyectoId] = useState('')
   const [proyectos, setProyectos] = useState([])
   const [umbralAdvertencia, setUmbralAdvertencia] = useState('5')
@@ -57,12 +57,13 @@ export default function DesviacionesPresupuesto({ estado = '' }) {
         umbral_advertencia: umbralAdvertencia,
         umbral_critico: umbralCritico,
       }),
-    [estado, proyectoId, umbralAdvertencia, umbralCritico],
+    [estado, proyectoId, umbralAdvertencia, umbralCritico, version],
     { mensaje: 'No se pudieron cargar las desviaciones presupuestales.' },
   )
 
+  // El selector ofrece solo los proyectos que quien consulta puede ver aquí.
   useEffect(() => {
-    proyectosApi.listar().then(setProyectos).catch(() => setProyectos([]))
+    costosApi.desviaciones({}).then((r) => setProyectos(r.proyectos)).catch(() => setProyectos([]))
   }, [])
 
   const datos = desviaciones.datos

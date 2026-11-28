@@ -70,7 +70,8 @@ export function validarFiltros(filtros = {}) {
 
 export async function listarDesviaciones(filtros = {}, usuario = null) {
   const { proyectoId, estado, umbrales } = validarFiltros(filtros)
-  const alcance = await alcanceDeUsuario(usuario)
+  // Criterio 5: el gerente ve aquí solo sus proyectos, aunque su rol tenga acceso total.
+  const alcance = await alcanceDeUsuario(usuario, { soloPropios: usuario?.rol === 'GERENTE' })
   const filas = await consolidacionRepository.resumenPorProyecto({ estado, proyectoId, alcance })
 
   const proyectos = filas.map((p) => {
