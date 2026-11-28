@@ -9,7 +9,7 @@ import { alternarOrden, comparar } from '../lib/ordenarTabla.js'
  * `campos`: [[etiqueta, valor], …]; los valores vacíos se muestran como «—».
  * `acciones`: botones/enlaces; cualquier clic en uno de ellos cierra la ficha.
  */
-export default function Ficha({ titulo, subtitulo, onCerrar, campos = [], acciones, lateral = false }) {
+export default function Ficha({ titulo, subtitulo, onCerrar, campos = [], acciones, lateral = true }) {
   return (
     <Modal abierto titulo={titulo} subtitulo={subtitulo} onCerrar={onCerrar} ancho="max-w-md" lateral={lateral}>
       <dl className="divide-y divide-slate-100">
@@ -74,7 +74,7 @@ function claveOrden(columna, fila) {
  *    texto completo de una celda truncada).
  *
  * `ficha`: { titulo(fila), subtitulo?(fila), etiqueta?(fila), extras?(fila), lateral? }
- * (`lateral`: la ficha se abre como panel a la derecha)
+ * (la ficha se abre como panel a la derecha; `lateral: false` la centra)
  * donde `extras` añade campos que no tienen columna propia.
  * El botón «Ver ficha» solo aparece en el celular.
  *

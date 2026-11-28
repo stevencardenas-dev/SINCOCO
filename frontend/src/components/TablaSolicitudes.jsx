@@ -30,6 +30,7 @@ export default function TablaSolicitudes({ filas, acciones }) {
         subtitulo: (s) => s.codigo,
         etiqueta: (s) => s.codigo,
         extras: (s) => [['Estado', <InsigniaSolicitud key="e" estado={s.estado} />], ['Observaciones', s.observaciones]],
+        lateral: true,
       }}
       columnas={[
         { titulo: 'Código', escritorio: true, tdClase: 'font-medium tabular-nums text-slate-800', celda: (s) => s.codigo },
