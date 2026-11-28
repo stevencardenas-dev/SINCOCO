@@ -2,6 +2,7 @@ import * as proveedorRepository from '../repositories/proveedorRepository.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { AppError } from '../utils/AppError.js'
 import { dvValido } from '../utils/nit.js'
+import { coincideFirma } from '../utils/firmaArchivo.js'
 
 /**
  * HU-13: catálogo de proveedores. Un proveedor es un actor externo del
@@ -145,12 +146,6 @@ export async function reactivarProveedor(id, ctx = {}) {
 export const TIPOS_DOCUMENTO = ['CERTIFICADO', 'POLIZA', 'CONTRATO', 'RUT', 'OTRO']
 export const MIME_PERMITIDOS = ['application/pdf', 'image/png', 'image/jpeg']
 export const TAMANO_MAXIMO = 5 * 1024 * 1024
-// Primeros bytes (leídos como latin1) de cada formato permitido.
-const FIRMAS = {
-  'application/pdf': '%PDF-',
-  'image/png': '\x89PNG',
-  'image/jpeg': '\xff\xd8\xff',
-}
 
 export async function listarDocumentos(proveedorId) {
   await obtenerProveedor(proveedorId)
@@ -178,7 +173,7 @@ export async function adjuntarDocumento(proveedorId, { tipo, nombre, mime, conte
   }
   // El tipo declarado lo escribe el cliente: se comprueba con los primeros
   // bytes para que un .exe renombrado a .pdf no pase.
-  if (!contenido.subarray(0, 8).toString('latin1').startsWith(FIRMAS[mime])) {
+  if (!coincideFirma(contenido, mime)) {
     throw new AppError('El contenido del archivo no corresponde a su formato', 400, 'archivo')
   }
 
@@ -204,7 +199,7 @@ export async function obtenerDocumento(proveedorId, documentoId) {
 
 export async function eliminarDocumento(proveedorId, documentoId, ctx = {}) {
   const doc = await obtenerDocumento(proveedorId, documentoId)
-  await proveedorRepository.eliminarDocumento(proveedorId, documentoId)
+  await proveedorRepository.eliminarDocumento(proveedorId, documentoId, ctx.usuarioId)
   await bitacora({
     usuarioId: ctx.usuarioId,
     accion: 'ELIMINAR_DOCUMENTO',

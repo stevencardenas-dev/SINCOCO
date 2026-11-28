@@ -52,7 +52,7 @@ export async function listarPorActividad(actividadId) {
        FROM evidencias_avance e
        JOIN seguimiento_avance s ON s.id = e.seguimiento_id
        JOIN usuarios u ON u.id = s.registrado_por_usuario_id
-      WHERE s.actividad_id = ?
+      WHERE s.actividad_id = ? AND e.activo = 1
       ORDER BY e.subido_en DESC, e.id DESC`,
     [actividadId],
   )
@@ -70,6 +70,7 @@ export async function recientes(limite = 6) {
        JOIN actividades a ON a.id = s.actividad_id
        JOIN proyectos p ON p.id = a.proyecto_id
        JOIN usuarios u ON u.id = s.registrado_por_usuario_id
+      WHERE e.activo = 1
       ORDER BY e.subido_en DESC, e.id DESC
       LIMIT ?`,
     [Number(limite)],
@@ -84,14 +85,19 @@ export async function obtener(id) {
        FROM evidencias_avance e
        JOIN seguimiento_avance s ON s.id = e.seguimiento_id
        JOIN actividades a ON a.id = s.actividad_id
-      WHERE e.id = ?
+      WHERE e.id = ? AND e.activo = 1
       LIMIT 1`,
     [id],
   )
   return rows[0] ?? null
 }
 
-export async function eliminar(id) {
-  const [r] = await pool.query('DELETE FROM evidencias_avance WHERE id = ?', [id])
+/** HU-18: baja lógica; la fila se conserva con la fecha y el usuario de la baja. */
+export async function eliminar(id, usuarioId = null) {
+  const [r] = await pool.query(
+    `UPDATE evidencias_avance SET activo = 0, fecha_baja = NOW(), baja_por_usuario_id = ?
+      WHERE id = ? AND activo = 1`,
+    [usuarioId, id],
+  )
   return r.affectedRows
 }
