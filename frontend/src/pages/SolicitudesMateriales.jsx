@@ -26,10 +26,12 @@ import { fmtFecha } from '../lib/format.js'
 import SelectBuscable from '../components/SelectBuscable.jsx'
 
 /**
- * HU-08 (CU-08): solicitud de materiales (pestaña Materiales de Solicitudes).
- * El maestro de obra pide materiales para una actividad de su proyecto; bodega recibe
- * el aviso, aprueba (total o parcial), rechaza o despacha. Estados: pendiente,
- * aprobada, despachada (parcial/total), rechazada y cancelada.
+ * Solicitudes de materiales, en dos pantallas:
+ *  - Solicitudes → Materiales (HU-08): el maestro de obra pide materiales para una
+ *    actividad de su proyecto y sigue su estado.
+ *  - Materiales → Despachos (`despachos`; HU-36 · HU-26): bodega aprueba (total o
+ *    parcial), rechaza, despacha y cancela saldos.
+ * Estados: pendiente, aprobada, despachada (parcial/total), rechazada y cancelada.
  */
 const ESTADOS = {
   PENDIENTE: 'bg-amber-50 text-amber-700 ring-amber-200',
@@ -50,10 +52,12 @@ const sugeridoDespacho = (d) => pendienteDespacho(d) || Math.max(0, Number(d.por
 const FILTROS_VACIOS = { buscar: '', estado: '', proyecto: '', desde: '' }
 const VACIO = { proyecto_id: '', actividad_id: '', fecha_requerida: '', observaciones: '' }
 
-export default function SolicitudesMateriales({ pestanas }) {
+export default function SolicitudesMateriales({ pestanas, despachos = false }) {
   const { puede } = useAuth()
-  const puedeCrear = puede('solicitudes_materiales.crear')
-  const puedeResolver = puede('solicitudes_materiales.resolver')
+  const puedeCrear = !despachos && puede('solicitudes_materiales.crear')
+  // Se atiende en Materiales → Despachos; quien no entra a Materiales sigue atendiendo aquí.
+  const atiendeEnMateriales = puede('solicitudes_materiales.resolver') && puede('materiales.listar')
+  const puedeResolver = puede('solicitudes_materiales.resolver') && (despachos || !atiendeEnMateriales)
   const [form, setForm] = useState(VACIO)
   const [lineas, setLineas] = useState([{ ...LINEA }])
   const [actividades, setActividades] = useState([])
@@ -331,7 +335,7 @@ export default function SolicitudesMateriales({ pestanas }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader accion={<BotonActualizar onClick={solicitudes.recargar} />} title="Solicitud de materiales" subtitle="Pida materiales al inventario para una actividad y siga su aprobación y despacho">
+      <PageHeader accion={<BotonActualizar onClick={solicitudes.recargar} />} title={despachos ? 'Despachos de materiales' : 'Solicitud de materiales'} subtitle={despachos ? 'Apruebe las solicitudes, despache y cierre los saldos pendientes' : 'Pida materiales al inventario para una actividad y siga su aprobación y despacho'}>
         {puedeCrear && (
           <button type="button" className="btn-primary" onClick={() => { setAviso(''); setError(''); setAbierto(true) }}>
             <PlusIcon className="h-5 w-5" /> Nueva solicitud
@@ -339,6 +343,11 @@ export default function SolicitudesMateriales({ pestanas }) {
         )}
       </PageHeader>
       {pestanas}
+      {!despachos && atiendeEnMateriales && (
+        <Link to="/materiales?tab=despachos" className="btn-ghost inline-flex items-center gap-1.5 text-sm">
+          <TruckIcon className="h-4 w-4" aria-hidden="true" /> Atender en Materiales → Despachos
+        </Link>
+      )}
       {solicitudes.error && <AlertaFormulario mensaje={solicitudes.error} />}
       {solicitudes.aviso && <AlertaFormulario tipo="aviso" mensaje={solicitudes.aviso} />}
       {aviso && <AlertaFormulario tipo="aviso" mensaje={aviso} />}
