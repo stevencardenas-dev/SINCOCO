@@ -7,7 +7,7 @@ import DesviacionesPresupuesto from '../components/DesviacionesPresupuesto.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { costosApi } from '../services/costos'
 import { useRecurso } from '../hooks/useRecurso'
-import { fmtFecha } from '../lib/format.js'
+import { fmtCOP, fmtFecha } from '../lib/format.js'
 
 /**
  * HU-15 · costo real consolidado por proyecto.
@@ -25,12 +25,7 @@ const ESTADOS = [
   { valor: 'FINALIZADO', etiqueta: 'Finalizado' },
 ]
 
-const moneda = (valor) =>
-  new Intl.NumberFormat('es-CO', {
-    style: 'currency',
-    currency: 'COP',
-    maximumFractionDigits: 0,
-  }).format(Number(valor ?? 0))
+const moneda = (valor) => fmtCOP(Number(valor ?? 0))
 
 /** Semáforo de la desviación: sin presupuesto o sin corte, gris. */
 function Desviacion({ valor }) {

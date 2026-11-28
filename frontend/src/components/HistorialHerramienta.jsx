@@ -8,7 +8,7 @@ import {
 import Modal from './Modal.jsx'
 import AlertaFormulario from './AlertaFormulario.jsx'
 import { herramientasApi } from '../services/herramientas'
-import { fmtFecha, fmtFechaHora } from '../lib/format.js'
+import { fmtCOP, fmtFecha, fmtFechaHora } from '../lib/format.js'
 import { mensajeError } from '../lib/errores'
 
 /**
@@ -148,7 +148,7 @@ export default function HistorialHerramienta({ herramienta, onCerrar }) {
                       {m.tipo === 'SALIDA_REPARACION' && (
                         <p className="mt-2 text-sm text-slate-700">
                           Salió de reparación tras {m.dias_en_reparacion} día(s).
-                          {m.costo === null ? '' : ` Costo: $ ${Number(m.costo).toLocaleString('es-CO')}.`}
+                          {m.costo === null ? '' : ` Costo: ${fmtCOP(Number(m.costo))}.`}
                         </p>
                       )}
 
