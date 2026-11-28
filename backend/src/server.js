@@ -55,8 +55,15 @@ app.set('trust proxy', 2)
 // El frontend se sirve en el mismo origen (nginx en producción, proxy de Vite en
 // desarrollo): CORS solo se abre a los orígenes listados en CORS_ORIGIN.
 app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : false }))
+// El navegador respeta el Content-Type declarado y no adivina otro (archivos servidos en línea).
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff')
+  next()
+})
 // Las incidencias aceptan una foto en base64: su propio límite, antes del global.
 app.use('/api/incidencias', express.json({ limit: '3mb' }))
+// HU-22: evidencias de hasta 3 MB en base64 (+33 %); nginx admite 5 MB.
+app.use('/api/evidencias', express.json({ limit: '4.5mb' }))
 app.use(express.json())
 
 // `rutasSeguras` envuelve los controladores para que un AppError lanzado dentro
