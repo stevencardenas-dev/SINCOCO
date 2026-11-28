@@ -6,7 +6,8 @@ import { login, logout, latido, misPermisos, solicitarReset, restablecer } from 
 const router = Router()
 
 const QUINCE_MIN = 15 * 60 * 1000
-const limiteLogin = limiteIntentos({ maximo: 10, ventanaMs: QUINCE_MIN, campo: 'username' })
+// En el login solo cuentan las credenciales inválidas: ingresar bien no agota el cupo.
+const limiteLogin = limiteIntentos({ maximo: 10, ventanaMs: QUINCE_MIN, campo: 'username', soloFallidos: true })
 const limiteReset = limiteIntentos({ maximo: 5, ventanaMs: QUINCE_MIN })
 
 // HU-01: autenticación.
