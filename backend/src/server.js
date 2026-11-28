@@ -106,6 +106,12 @@ app.use((req, res) => {
 
 app.use(errorHandler)
 
+// Sin secreto los tokens no se pueden firmar: mejor no arrancar que fallar en cada login.
+if (!process.env.JWT_SECRET) {
+  console.error('Falta JWT_SECRET en el entorno (.env); el servidor no arranca.')
+  process.exit(1)
+}
+
 const port = process.env.PORT || 3000
 app.listen(port, () => {
   console.log(`SINCOCO backend en http://localhost:${port}`)
