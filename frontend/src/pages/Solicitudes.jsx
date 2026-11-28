@@ -2,6 +2,7 @@ import { useState } from 'react'
 import SolicitudesHerramientas from './SolicitudesHerramientas.jsx'
 import SolicitudesMateriales from './SolicitudesMateriales.jsx'
 import Pestanas from '../components/Pestanas.jsx'
+import { useAuth } from '../context/AuthContext.jsx'
 import { CubeIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
 
 /**
@@ -16,7 +17,12 @@ const TABS = [
 ]
 
 export default function Solicitudes() {
+  const { puede } = useAuth()
   const [tab, setTab] = useState('herramientas')
+  // Quien atiende las de materiales las tiene en Materiales → Despachos: aquí no se repiten.
+  const enDespachos = puede('solicitudes_materiales.resolver') && puede('materiales.listar')
+
+  if (enDespachos) return <SolicitudesHerramientas />
 
   const pestanas = (
     <Pestanas tabs={TABS.map((t) => ({ ...t, icono: ICONOS_TAB[t.id] }))} activo={tab} onCambiar={setTab} />
