@@ -1,6 +1,7 @@
 import * as dashboardRepository from '../repositories/dashboardRepository.js'
 import { alcanceDeUsuario } from './accesoService.js'
 import { AppError } from '../utils/AppError.js'
+import { ESTADOS_PROYECTO } from '../utils/estadosProyecto.js'
 
 /**
  * Indicadores del panel de inicio (RF04 · RF25 · RF26 · RF31).
@@ -96,7 +97,7 @@ export async function obtenerResumen() {
  * `sin_datos: true` y se anota en `advertencias` (escenario alternativo de la
  * HU).
  */
-export const ESTADOS_INDICADOR = ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO', 'FINALIZADO', 'CANCELADO']
+export const ESTADOS_INDICADOR = ESTADOS_PROYECTO
 
 const esFecha = (valor) => /^\d{4}-\d{2}-\d{2}$/.test(String(valor ?? ''))
 
