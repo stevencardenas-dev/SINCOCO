@@ -7,6 +7,10 @@ import { AppError } from './AppError.js'
  * entre sí (acceso, etapas y actividades comparten las mismas reglas).
  */
 
+/** Día actual 'YYYY-MM-DD' en la hora de Colombia, aunque el servidor esté en UTC. */
+export const hoyEnColombia = (ahora = new Date()) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(ahora)
+
 /** Normaliza una fecha a 'YYYY-MM-DD' para comparar solo el día. */
 export function aFechaDia(valor) {
   if (!valor) return null

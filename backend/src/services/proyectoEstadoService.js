@@ -2,6 +2,7 @@ import * as repo from '../repositories/proyectoEstadoRepository.js'
 import { consolidarProyecto } from './consolidacionCostoService.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { AppError } from '../utils/AppError.js'
+import { hoyEnColombia } from '../utils/fechas.js'
 
 /**
  * HU-38 · congelar y finalizar proyectos.
@@ -124,16 +125,15 @@ export async function cambiarEstadoProyecto(proyectoId, accion, { motivo, confir
       )
     }
 
-    cierre = { asignaciones_cerradas: 0, consolidacion: null }
+    // Corte final de costos (HU-15) antes de cerrar: finalizar es irreversible y,
+    // si la consolidación falla, el proyecto debe seguir como estaba.
+    cierre = { asignaciones_cerradas: 0, consolidacion: await consolidarProyecto(proyecto.id, ctx) }
   }
 
-  await repo.cambiarEstado(proyecto.id, regla.hacia)
-
   if (accion === 'finalizar') {
-    const hoy = new Date().toISOString().slice(0, 10)
-    cierre.asignaciones_cerradas = await repo.cerrarAsignaciones(proyecto.id, hoy)
-    // Corte final de costos (HU-15): deja el costo real congelado con el cierre.
-    cierre.consolidacion = await consolidarProyecto(proyecto.id, ctx)
+    cierre.asignaciones_cerradas = await repo.finalizarConAsignaciones(proyecto.id, regla.hacia, hoyEnColombia())
+  } else {
+    await repo.cambiarEstado(proyecto.id, regla.hacia)
   }
 
   await bitacora({

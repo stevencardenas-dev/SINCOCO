@@ -26,7 +26,10 @@ mock.module('../src/repositories/proyectoEstadoRepository.js', {
     },
     prestamosVigentes: async () => estado.prestamos,
     solicitudesPendientes: async () => estado.solicitudes,
-    cerrarAsignaciones: async () => estado.cerradas,
+    finalizarConAsignaciones: async (_id, nuevo) => {
+      estado.proyecto.estado = nuevo
+      return estado.cerradas
+    },
   },
 })
 mock.module('../src/services/consolidacionCostoService.js', {
