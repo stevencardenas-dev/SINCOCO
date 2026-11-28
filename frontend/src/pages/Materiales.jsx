@@ -93,9 +93,10 @@ export default function Materiales() {
   )
 
   useEffect(() => {
-    materialesApi.categorias().then(setCategorias).catch(() => {})
-    materialesApi.unidades().then(setUnidades).catch(() => {})
-    materialesApi.almacenes().then(setAlmacenes).catch(() => {})
+    const fallo = () => setError('No se pudieron cargar categorías, unidades o almacenes. Recargue la página.')
+    materialesApi.categorias().then(setCategorias).catch(fallo)
+    materialesApi.unidades().then(setUnidades).catch(fallo)
+    materialesApi.almacenes().then(setAlmacenes).catch(fallo)
   }, [])
 
   /** CU-07: registrar o actualizar. `registro` es el material en edición (null = nuevo). */

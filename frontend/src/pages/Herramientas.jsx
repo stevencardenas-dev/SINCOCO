@@ -131,7 +131,7 @@ function CatalogoHerramientas({ pestanas }) {
   )
 
   useEffect(() => {
-    herramientasApi.almacenes().then(setAlmacenes).catch(() => {})
+    herramientasApi.almacenes().then(setAlmacenes).catch(() => setError('No se pudieron cargar los almacenes. Recargue la página.'))
   }, [])
 
   /** CU-10: registrar o actualizar. `registro` es la herramienta en edición (null = nueva). */

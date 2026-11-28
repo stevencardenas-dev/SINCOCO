@@ -43,7 +43,7 @@ export default function AsignarPersonal({ trabajador, periodo, onCerrar, onAsign
   useEffect(() => {
     setActividades([])
     if (!valores.proyecto_id) return
-    actividadesApi.listar({ proyecto_id: valores.proyecto_id }).then(setActividades).catch(() => {})
+    actividadesApi.listar({ proyecto_id: valores.proyecto_id }).then(setActividades).catch(() => formulario.setError('No se pudieron cargar las actividades del proyecto.'))
   }, [valores.proyecto_id])
 
   if (!trabajador) return null

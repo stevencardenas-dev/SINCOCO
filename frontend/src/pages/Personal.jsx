@@ -261,8 +261,9 @@ export default function Personal() {
     if (t) setVerFicha(t)
   }, [personal])
   useEffect(() => {
-    catalogosApi.cargos.listar().then(setCargos).catch(() => {})
-    catalogosApi.especialidades.listar().then(setEspecialidades).catch(() => {})
+    const fallo = () => setError('No se pudieron cargar los cargos o especialidades. Recargue la página.')
+    catalogosApi.cargos.listar().then(setCargos).catch(fallo)
+    catalogosApi.especialidades.listar().then(setEspecialidades).catch(fallo)
   }, [])
 
   // Vacaciones o licencia con asignaciones vigentes: se espera la confirmación del usuario.
