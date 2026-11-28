@@ -144,10 +144,8 @@ export async function registrarProyecto(dto, ctx = {}) {
 const CAMPOS_EDITABLES = [
   'cliente_id', 'nombre', 'descripcion', 'ubicacion',
   'fecha_inicio_programada', 'fecha_fin_programada',
-  'responsable_id', 'presupuesto_inicial', 'estado', 'observaciones',
+  'responsable_id', 'presupuesto_inicial', 'observaciones',
 ]
-
-const ESTADOS_VALIDOS = ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO', 'FINALIZADO', 'CANCELADO']
 
 export async function actualizarProyecto(id, cambios = {}, ctx = {}) {
   // RBAC: quien edita sin alcance total solo puede hacerlo en sus proyectos.
@@ -218,13 +216,6 @@ export async function actualizarProyecto(id, cambios = {}, ctx = {}) {
         400,
         'responsable_id',
       )
-    }
-  }
-
-  if (campos.estado !== undefined) {
-    campos.estado = String(campos.estado).toUpperCase()
-    if (!ESTADOS_VALIDOS.includes(campos.estado)) {
-      throw new AppError(`estado debe ser uno de: ${ESTADOS_VALIDOS.join(', ')}`, 400, 'estado')
     }
   }
 

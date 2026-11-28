@@ -967,7 +967,7 @@ export default function Proyectos() {
                           <PencilSquareIcon className="h-4 w-4" /> Editar
                         </button>
                       )}
-                      {!!p.activo && puedeEditar && ['EN_EJECUCION', 'PAUSADO'].includes(p.estado) && (
+                      {!!p.activo && puedeEditar && ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO'].includes(p.estado) && (
                         <button
                           className="btn-accion btn-accion-estado"
                           onClick={() => setEstadoModal(p)}
