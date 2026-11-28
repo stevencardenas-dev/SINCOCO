@@ -42,9 +42,9 @@ const NAV = [
     group: 'Operación',
     items: [
       { to: '/', label: 'Dashboard', icon: HomeIcon, end: true, roles: TODOS },
-      { to: '/proyectos', label: 'Proyectos', icon: FolderIcon, roles: [ADMIN, GERENTE, MAESTRO] },
+      { to: '/proyectos', label: 'Proyectos', icon: FolderIcon, permiso: ['proyectos.listar'] },
       { to: '/personal', label: 'Personal', icon: UsersIcon, roles: [ADMIN, GERENTE] },
-      { to: '/usuarios', label: 'Usuarios', icon: UserCircleIcon, roles: [ADMIN] },
+      { to: '/usuarios', label: 'Usuarios', icon: UserCircleIcon, permiso: ['usuarios.listar'] },
     ],
   },
   {
@@ -74,8 +74,8 @@ const NAV = [
       // esa pantalla no se contradicen si el administrador cambia la matriz.
       { to: '/catalogo', label: 'Gestión Administrativa', icon: RectangleStackIcon, permiso: ['catalogos.listar', 'catalogos.gestionar'] },
       { to: '/reportes', label: 'Reportes', icon: DocumentChartBarIcon, roles: [ADMIN, GERENTE] },
-      { to: '/auditoria', label: 'Auditoría', icon: ShieldCheckIcon, roles: [ADMIN] },
-      { to: '/roles', label: 'Roles y permisos', icon: KeyIcon, roles: [ADMIN] },
+      { to: '/auditoria', label: 'Auditoría', icon: ShieldCheckIcon, permiso: ['auditoria.listar'] },
+      { to: '/roles', label: 'Roles y permisos', icon: KeyIcon, permiso: ['roles.gestionar'] },
     ],
   },
 ]
