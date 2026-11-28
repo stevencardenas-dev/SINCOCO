@@ -501,7 +501,7 @@ export default function Catalogo() {
       </Modal>
 
       {/* Ficha del cliente (se abre desde el enlace del proyecto). */}
-      <Modal abierto={!!verCliente} titulo={verCliente?.razon_social_nombre ?? ''} subtitulo="Ficha del cliente" onCerrar={() => setVerCliente(null)} ancho="max-w-md">
+      <Modal abierto={!!verCliente} titulo={verCliente?.razon_social_nombre ?? ''} subtitulo="Ficha del cliente" onCerrar={() => setVerCliente(null)} lateral>
         {verCliente && (
           <dl className="space-y-3 text-sm">
             {[

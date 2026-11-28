@@ -26,11 +26,11 @@ import { fmtFecha } from '../lib/format.js'
 import SelectBuscable from '../components/SelectBuscable.jsx'
 
 /**
- * Solicitudes de materiales. Cada usuario las ve en un solo sitio:
- *  - Materiales → Despachos (`despachos`; HU-36 · HU-26): quien las resuelve (bodega
- *    y administrador) aprueba, rechaza, despacha y cancela saldos.
- *  - Solicitudes → Materiales (HU-08): los demás, como el maestro de obra, piden
+ * Solicitudes de materiales, en dos pantallas:
+ *  - Solicitudes → Materiales (HU-08): el maestro de obra (y el administrador) piden
  *    materiales para una actividad y siguen su estado.
+ *  - Materiales → Despachos (`despachos`; HU-36 · HU-26): bodega y el administrador
+ *    aprueban, rechazan, despachan y cancelan saldos.
  * Estados: pendiente, aprobada, despachada (parcial/total), rechazada y cancelada.
  */
 const ESTADOS = {
@@ -54,8 +54,9 @@ const VACIO = { proyecto_id: '', actividad_id: '', fecha_requerida: '', observac
 
 export default function SolicitudesMateriales({ pestanas, despachos = false }) {
   const { puede } = useAuth()
-  const puedeCrear = puede('solicitudes_materiales.crear')
-  const puedeResolver = puede('solicitudes_materiales.resolver')
+  // Pedir es de Solicitudes y atender es de Despachos; quien no entra a Materiales atiende en Solicitudes.
+  const puedeCrear = !despachos && puede('solicitudes_materiales.crear')
+  const puedeResolver = puede('solicitudes_materiales.resolver') && (despachos || !puede('materiales.listar'))
   const [form, setForm] = useState(VACIO)
   const [lineas, setLineas] = useState([{ ...LINEA }])
   const [actividades, setActividades] = useState([])
