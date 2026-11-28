@@ -52,7 +52,9 @@ const app = express()
 // req.ip sea el cliente real (X-Forwarded-For) y no la IP del edge de CloudFront.
 // Es seguro porque nginx solo acepta peticiones que traen X-Origin-Verify.
 app.set('trust proxy', 2)
-app.use(cors())
+// El frontend se sirve en el mismo origen (nginx en producción, proxy de Vite en
+// desarrollo): CORS solo se abre a los orígenes listados en CORS_ORIGIN.
+app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : false }))
 // Las incidencias aceptan una foto en base64: su propio límite, antes del global.
 app.use('/api/incidencias', express.json({ limit: '3mb' }))
 app.use(express.json())
