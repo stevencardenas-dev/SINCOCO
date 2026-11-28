@@ -127,9 +127,9 @@ export default function App() {
           <Route
             path="costos"
             element={
-              <RutaPorRol roles={[ADMIN, GERENTE]}>
+              <RutaPorPermiso permisos={['costos.listar']}>
                 <Costos />
-              </RutaPorRol>
+              </RutaPorPermiso>
             }
           />
           {/* Inventario de herramientas */}
@@ -170,7 +170,7 @@ export default function App() {
             }
           />
           {/* Reportes */}
-          <Route path="reportes" element={<RutaPorRol roles={[ADMIN, GERENTE]}><Reportes /></RutaPorRol>} />
+          <Route path="reportes" element={<RutaPorPermiso permisos={['reportes.generar']}><Reportes /></RutaPorPermiso>} />
           {/* RF18 · HU-17: bitácora de trazabilidad (solo el administrador) */}
           <Route path="auditoria" element={<RutaPorPermiso permisos={['auditoria.listar']}><Auditoria /></RutaPorPermiso>} />
           {/* RF1 */}

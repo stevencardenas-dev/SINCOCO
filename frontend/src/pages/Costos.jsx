@@ -56,7 +56,7 @@ const ESTADO_LABEL = {
 
 export default function Costos() {
   const { puede } = useAuth()
-  const puedeConsolidar = puede('proyectos.editar')
+  const puedeConsolidar = puede('costos.consolidar')
   const [estado, setEstado] = useState('')
   const costos = useRecurso(() => costosApi.resumen({ estado }), [estado], {
     mensaje: 'No se pudieron cargar los costos.',

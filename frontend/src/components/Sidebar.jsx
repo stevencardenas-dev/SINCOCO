@@ -62,7 +62,7 @@ const NAV = [
     items: [
       { to: '/proveedores', label: 'Proveedores', icon: TruckIcon, permiso: ['proveedores.listar', 'servicios_externos.listar'] },
       { to: '/incidencias', label: 'Incidencias', icon: ExclamationTriangleIcon, permiso: ['incidencias.listar'] },
-      { to: '/costos', label: 'Costos', icon: CurrencyDollarIcon, roles: [ADMIN, GERENTE] },
+      { to: '/costos', label: 'Costos', icon: CurrencyDollarIcon, permiso: ['costos.listar'] },
     ],
   },
   {
@@ -73,7 +73,7 @@ const NAV = [
       // y permisos (`catalogos.listar` / `catalogos.gestionar`): así el menú y
       // esa pantalla no se contradicen si el administrador cambia la matriz.
       { to: '/catalogo', label: 'Gestión Administrativa', icon: RectangleStackIcon, permiso: ['catalogos.listar', 'catalogos.gestionar'] },
-      { to: '/reportes', label: 'Reportes', icon: DocumentChartBarIcon, roles: [ADMIN, GERENTE] },
+      { to: '/reportes', label: 'Reportes', icon: DocumentChartBarIcon, permiso: ['reportes.generar'] },
       { to: '/auditoria', label: 'Auditoría', icon: ShieldCheckIcon, permiso: ['auditoria.listar'] },
       { to: '/roles', label: 'Roles y permisos', icon: KeyIcon, permiso: ['roles.gestionar'] },
     ],
