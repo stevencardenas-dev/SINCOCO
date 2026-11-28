@@ -90,7 +90,10 @@ export default function Costos() {
       </div>
 
       {/* HU-39: desviación porcentual, desglose y semáforo. */}
-      <DesviacionesPresupuesto estado={estado} />
+      <DesviacionesPresupuesto
+        estado={estado}
+        version={(costos.datos ?? []).map((p) => p.consolidado_en ?? '').join('|')}
+      />
 
       {costos.error && <AlertaFormulario mensaje={costos.error} />}
       {costos.aviso && <AlertaFormulario tipo="aviso" mensaje={costos.aviso} />}

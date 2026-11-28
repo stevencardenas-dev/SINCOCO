@@ -3,6 +3,7 @@ import { registrar as bitacora } from '../db/bitacora.js'
 import { AppError } from '../utils/AppError.js'
 import { aFechaDia } from '../utils/fechas.js'
 import { textoOpcional, revisarLargo } from '../utils/campos.js'
+import { verificarProyectoOperable } from './proyectoEstadoService.js'
 
 export const ESTADOS_PRESTAMO = ['ACTIVO', 'DEVUELTO', 'ATRASADO', 'CON_NOVEDAD']
 
@@ -40,6 +41,8 @@ export async function registrarEntrega(body = {}, ctx) {
     validar: async (sol, herr) => {
       if (!sol) throw new AppError('Solicitud no encontrada', 404, 'solicitud_id')
       if (sol.estado !== 'APROBADA') throw new AppError(`Solo se entrega una solicitud aprobada (estado actual: ${sol.estado})`, 409, 'solicitud_id')
+      // HU-38: no hay préstamos nuevos en un proyecto congelado, finalizado o de baja.
+      await verificarProyectoOperable(sol.proyecto_id)
       if (!herr || !herr.activo) throw new AppError('La herramienta no existe o está dada de baja', 404)
       if (herr.disponibilidad !== 'DISPONIBLE' || !ESTADOS_ENTREGA.includes(herr.estado_operativo)) {
         throw new AppError('La herramienta no está disponible para entrega', 409)
@@ -84,6 +87,11 @@ export async function reemplazarHerramienta(prestamoId, body = {}, ctx) {
   const reemplazoId = body.herramienta_reemplazo_id ? Number(body.herramienta_reemplazo_id) : null
   if (body.herramienta_reemplazo_id && (!Number.isInteger(reemplazoId) || reemplazoId <= 0)) {
     throw new AppError('La herramienta de reemplazo no es válida', 400, 'herramienta_reemplazo_id')
+  }
+  // HU-38: el reemplazo es un préstamo nuevo; registrar solo la avería sigue permitido.
+  if (reemplazoId) {
+    const previo = await repo.findById(id)
+    if (previo) await verificarProyectoOperable(previo.proyecto_id)
   }
 
   const r = await repo.reemplazar({

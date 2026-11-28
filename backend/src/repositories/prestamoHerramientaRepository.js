@@ -3,7 +3,7 @@ import { pool } from '../db/pool.js'
 /** Repositorio de la tabla `prestamos_herramientas` (HU-11 y HU-35). */
 
 const SELECT = `SELECT p.id, p.solicitud_id, s.codigo AS solicitud, p.herramienta_id, h.codigo_serial, h.nombre AS herramienta,
-                       p.trabajador_id, CONCAT(t.nombres, ' ', t.apellidos) AS trabajador, pr.nombre AS proyecto,
+                       p.trabajador_id, CONCAT(t.nombres, ' ', t.apellidos) AS trabajador, p.proyecto_id, pr.nombre AS proyecto,
                        p.fecha_prestamo, p.fecha_estimada_devolucion, p.fecha_real_devolucion,
                        p.estado_entrega, p.estado_devolucion, p.estado_prestamo,
                        COALESCE(CONCAT(te.nombres, ' ', te.apellidos), ue.username) AS entregado_por, p.observaciones_entrega,

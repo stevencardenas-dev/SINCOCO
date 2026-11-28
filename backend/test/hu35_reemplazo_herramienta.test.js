@@ -33,6 +33,7 @@ mock.module('../src/repositories/prestamoHerramientaRepository.js', {
   },
 })
 mock.module('../src/db/bitacora.js', { namedExports: { registrar: async (e) => { estado.bitacora.push(e) } } })
+mock.module('../src/services/proyectoEstadoService.js', { namedExports: { verificarProyectoOperable: async () => {} } })
 
 const { reemplazarHerramienta, reemplazosPosibles, listarPrestamos } = await import('../src/services/prestamoHerramientaService.js')
 

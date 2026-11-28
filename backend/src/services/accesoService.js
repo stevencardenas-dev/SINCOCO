@@ -34,10 +34,11 @@ const ESTADOS_DE_CIERRE = ['FINALIZADO', 'REASIGNADO', 'CANCELADO']
  * Alcance del usuario autenticado: `total` si su rol ve todos los proyectos y,
  * si no, el trabajador con el que se limita la consulta (puede no tener ficha:
  * en ese caso no accede a ningún proyecto sin asignación explícita).
+ * `soloPropios` ignora el alcance total y limita a los proyectos del usuario.
  */
-export async function alcanceDeUsuario(usuario) {
+export async function alcanceDeUsuario(usuario, { soloPropios = false } = {}) {
   if (!usuario) return { total: false, trabajadorId: null }
-  if (await rolTienePermiso(usuario.rol, PERMISO_ACCESO_TOTAL)) {
+  if (!soloPropios && await rolTienePermiso(usuario.rol, PERMISO_ACCESO_TOTAL)) {
     return { total: true, trabajadorId: null }
   }
   const cuenta = await usuarioRepository.findParaAcceso(usuario.id)
