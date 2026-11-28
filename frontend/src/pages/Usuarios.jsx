@@ -202,7 +202,7 @@ export default function Usuarios() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <KeyIcon className="h-5 w-5 text-brand-600" />
-              <h3 className="text-base font-semibold text-slate-900">
+              <h3 className="titulo-seccion">
                 Solicitudes de contraseña ({solicitudes.length})
               </h3>
             </div>
@@ -411,7 +411,7 @@ export default function Usuarios() {
       </FiltrosDesplegable>
 
       {cargando ? (
-        <div className="card px-6 py-16 text-center text-sm text-slate-500">Cargando usuarios…</div>
+        <div className="card estado-vacio">Cargando usuarios…</div>
       ) : (
         <div className="card overflow-hidden">
           <TablaFicha

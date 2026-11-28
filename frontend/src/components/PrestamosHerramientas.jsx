@@ -1,6 +1,7 @@
+import IconoCargando from './IconoCargando.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowPathIcon, ArrowUturnLeftIcon, CalendarDaysIcon, ExclamationTriangleIcon, InformationCircleIcon, UserIcon, WrenchIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
+import { ArrowUturnLeftIcon, CalendarDaysIcon, ExclamationTriangleIcon, InformationCircleIcon, UserIcon, WrenchIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
 import Modal from './Modal.jsx'
 import ModalFormulario from './ModalFormulario.jsx'
 import TablaSolicitudes from './TablaSolicitudes.jsx'
@@ -38,7 +39,7 @@ const insignia = (mapa, valor) => (
 
 const Cargando = () => (
   <p className="flex items-center gap-3 px-5 py-6 text-sm text-slate-500">
-    <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando…
+    <IconoCargando /> Cargando…
   </p>
 )
 

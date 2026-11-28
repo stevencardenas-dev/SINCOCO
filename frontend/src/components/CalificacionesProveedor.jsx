@@ -1,5 +1,6 @@
+import IconoCargando from './IconoCargando.jsx'
 import { useEffect, useState } from 'react'
-import { ArrowPathIcon, PencilSquareIcon, StarIcon } from '@heroicons/react/24/outline'
+import { PencilSquareIcon, StarIcon } from '@heroicons/react/24/outline'
 import Modal from './Modal.jsx'
 import AlertaFormulario from './AlertaFormulario.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
@@ -130,7 +131,7 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
 
         {!datos && !error && (
           <p className="flex items-center gap-3 py-6 text-sm text-slate-500">
-            <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando calificaciones…
+            <IconoCargando /> Cargando calificaciones…
           </p>
         )}
 
@@ -138,19 +139,19 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
           <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="rounded-xl bg-slate-50 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Puntualidad</p>
+                <p className="text-2xs font-semibold uppercase tracking-wide text-slate-400">Puntualidad</p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-slate-800">
                   {datos.promedio.puntualidad === null ? '—' : datos.promedio.puntualidad}
                 </p>
               </div>
               <div className="rounded-xl bg-slate-50 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Calidad</p>
+                <p className="text-2xs font-semibold uppercase tracking-wide text-slate-400">Calidad</p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-slate-800">
                   {datos.promedio.calidad === null ? '—' : datos.promedio.calidad}
                 </p>
               </div>
               <div className="rounded-xl bg-slate-50 px-4 py-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Calificaciones</p>
+                <p className="text-2xs font-semibold uppercase tracking-wide text-slate-400">Calificaciones</p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-slate-800">{datos.promedio.total}</p>
               </div>
             </div>
@@ -228,7 +229,7 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
                           max={new Date().toISOString().slice(0, 10)}
                           onChange={(e) => cambiar('fecha_cumplimiento', e.target.value)}
                         />
-                        <p className="mt-1 text-[11px] text-slate-400">
+                        <p className="mt-1 text-xs text-slate-400">
                           Se compara con la fecha pactada para interpretar la puntualidad.
                         </p>
                       </div>
@@ -271,7 +272,7 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
             <div>
               <h3 className="mb-2 text-sm font-semibold text-slate-800">Historial</h3>
               {historial.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500">
+                <p className="estado-vacio-caja">
                   Este proveedor todavía no tiene calificaciones.
                 </p>
               ) : (
@@ -282,7 +283,7 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
                         <p className="text-sm font-semibold text-slate-800">
                           {c.tipo === 'SERVICIO' ? 'Servicio' : 'Orden de compra'} · {c.referencia}
                         </p>
-                        <span className="text-[11px] text-slate-400">{fmtFecha(c.calificado_en)}</span>
+                        <span className="text-xs text-slate-400">{fmtFecha(c.calificado_en)}</span>
                       </div>
                       <div className="mt-1 grid gap-1 text-xs text-slate-600 sm:grid-cols-2">
                         <span className="flex items-center gap-1.5">Puntualidad <Estrellas valor={c.puntualidad} /></span>

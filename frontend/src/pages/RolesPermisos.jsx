@@ -1,6 +1,6 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { Fragment, useState } from 'react'
 import {
-  ArrowPathIcon,
   CheckIcon,
   ChevronDownIcon,
   KeyIcon,
@@ -100,7 +100,7 @@ export default function RolesPermisos() {
       <div className="space-y-6">
         <PageHeader title="Roles y permisos" subtitle="Matriz rol → permiso" />
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando matriz…
+          <IconoCargando /> Cargando matriz…
         </div>
       </div>
     )
@@ -217,7 +217,7 @@ export default function RolesPermisos() {
                 <KeyIcon className="h-4 w-4 shrink-0 text-brand-600" />
                 <span className="truncate">{ROL_LABEL[r.nombre] ?? r.nombre}</span>
               </p>
-              <p className="mt-0.5 text-[11px] text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500">
                 {r.permisos_activos}/{permisos.length} permisos · {r.usuarios}{' '}
                 {r.usuarios === 1 ? 'cuenta' : 'cuentas'}
               </p>
@@ -250,7 +250,7 @@ export default function RolesPermisos() {
 
       {/* Celular: lista de roles; cada uno abre sus permisos. */}
       <div className="card p-5 md:hidden">
-        <h3 className="text-base font-semibold text-slate-900">Ver permisos por rol</h3>
+        <h3 className="titulo-seccion">Ver permisos por rol</h3>
         <p className="mt-1 text-xs text-slate-500">Elija un rol para ver y administrar sus permisos.</p>
         <ul className="mt-3 divide-y divide-slate-100">
           {roles.map((r) => (
@@ -273,7 +273,7 @@ export default function RolesPermisos() {
       {/* Matriz editable (escritorio) */}
       <div className="card hidden overflow-hidden md:block">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200 px-5 py-4">
-          <h3 className="text-base font-semibold text-slate-900">Matriz rol → permiso</h3>
+          <h3 className="titulo-seccion">Matriz rol → permiso</h3>
           <p className="text-xs text-slate-500">
             {permisos.length} permisos · {roles.length} roles · {totalConcedidos} asignaciones ·
             haga clic en una casilla para conceder o quitar
@@ -314,7 +314,7 @@ export default function RolesPermisos() {
                         type="button"
                         onClick={() => alternarGrupo(modulo)}
                         aria-expanded={grupoAbierto(modulo)}
-                        className="flex w-full items-center gap-2 px-5 py-2 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:bg-slate-100"
+                        className="flex w-full items-center gap-2 px-5 py-2 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 hover:bg-slate-100"
                       >
                         <ChevronDownIcon
                           className={`h-4 w-4 transition-transform ${grupoAbierto(modulo) ? '' : '-rotate-90'}`}
@@ -373,7 +373,7 @@ export default function RolesPermisos() {
         </div>
 
         {visibles.length === 0 && (
-          <p className="px-5 py-10 text-center text-sm text-slate-500">
+          <p className="estado-vacio">
             Ningún permiso coincide con «{filtro}».
           </p>
         )}
@@ -395,7 +395,7 @@ export default function RolesPermisos() {
           <div className="space-y-4">
             {modulos.map((modulo) => (
               <div key={modulo}>
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-slate-500">
                   {MODULO_LABEL[modulo] ?? modulo}
                 </p>
                 <ul className="divide-y divide-slate-100">

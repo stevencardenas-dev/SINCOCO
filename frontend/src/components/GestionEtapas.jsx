@@ -15,7 +15,7 @@ import { fmtCOPCompacto, fmtFecha } from '../lib/format.js'
  */
 // Recordatorio visual del atajo de teclado.
 const Tecla = ({ children }) => (
-  <kbd className="rounded border border-slate-300 bg-slate-50 px-1 font-sans text-[10px] font-bold text-slate-500">{children}</kbd>
+  <kbd className="rounded border border-slate-300 bg-slate-50 px-1 font-sans text-2xs font-bold text-slate-500">{children}</kbd>
 )
 
 export default function GestionEtapas({
@@ -126,7 +126,7 @@ export default function GestionEtapas({
                 <div className="overflow-x-auto border-t border-slate-100">
                   <table className="w-full min-w-[640px] text-left text-sm">
                     <thead>
-                      <tr className="text-[11px] uppercase tracking-wide text-slate-500">
+                      <tr className="tabla-cabecera">
                         <th className="py-2 pl-5 pr-3 font-semibold">Actividad</th>
                         <th className="px-3 py-2 font-semibold">Responsable</th>
                         <th className="px-3 py-2 font-semibold">Fechas</th>
@@ -141,7 +141,7 @@ export default function GestionEtapas({
                         const grave = conIncidencia.has(a.id)
                         return (
                           <tr key={a.id} className={grave ? 'bg-red-50/60' : undefined}>
-                            <td className="py-2.5 pl-5 pr-3 text-[13px] font-medium text-slate-800">
+                            <td className="py-2.5 pl-5 pr-3 text-sm font-medium text-slate-800">
                               <button type="button" className="flex items-center gap-1.5 text-left hover:text-brand-700 hover:underline" title="Ver ficha de la actividad" onClick={() => onFichaActividad(a)}>
                                 {a.nombre}
                                 {grave && <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-red-600" title="Incidencia grave sin resolver" />}

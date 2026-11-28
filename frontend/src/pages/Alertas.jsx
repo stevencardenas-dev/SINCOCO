@@ -1,5 +1,5 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useState } from 'react'
-import { ArrowPathIcon } from '@heroicons/react/24/outline'
 import { TablaFicha } from '../components/Ficha.jsx'
 import BotonActualizar from '../components/BotonActualizar.jsx'
 import AlertaFormulario from '../components/AlertaFormulario.jsx'
@@ -87,7 +87,7 @@ export default function Alertas() {
       <section className="card overflow-hidden">
         {alertas.datos === null ? (
           <p className="flex items-center gap-3 px-5 py-6 text-sm text-slate-500">
-            <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando…
+            <IconoCargando /> Cargando…
           </p>
         ) : alertas.datos.length === 0 ? (
           <p className="px-5 py-6 text-sm text-slate-500">No hay alertas.</p>

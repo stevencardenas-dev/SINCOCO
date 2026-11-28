@@ -93,7 +93,7 @@ export default function Modal({ abierto, titulo, subtitulo, onCerrar, children, 
               aria-label="Cerrar"
               aria-keyshortcuts="Escape"
             >
-              <kbd className="hidden rounded border border-white/20 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-300 sm:inline">Esc</kbd>
+              <kbd className="hidden rounded border border-white/20 px-1.5 py-0.5 font-sans text-2xs font-semibold text-slate-300 sm:inline">Esc</kbd>
               <XMarkIcon className="h-5 w-5" />
             </button>
           </header>
@@ -118,7 +118,7 @@ export default function Modal({ abierto, titulo, subtitulo, onCerrar, children, 
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-6 py-4">
           <div>
-            <h3 className="text-base font-semibold text-slate-900">{titulo}</h3>
+            <h3 className="titulo-seccion">{titulo}</h3>
             {subtitulo && <p className="mt-0.5 text-xs text-slate-500">{subtitulo}</p>}
           </div>
           <button
@@ -128,7 +128,7 @@ export default function Modal({ abierto, titulo, subtitulo, onCerrar, children, 
             aria-label="Cerrar"
             aria-keyshortcuts="Escape"
           >
-            <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-400 sm:inline">Esc</kbd>
+            <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans text-2xs font-semibold text-slate-400 sm:inline">Esc</kbd>
             <XMarkIcon className="h-5 w-5" />
           </button>
         </div>

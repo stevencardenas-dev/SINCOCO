@@ -12,7 +12,7 @@ export default function FilaVacia({ columnas, children }) {
     <tr>
       <td
         colSpan={columnas}
-        className="px-5 py-10 text-center text-sm text-slate-400"
+        className="estado-vacio"
       >
         {children}
       </td>

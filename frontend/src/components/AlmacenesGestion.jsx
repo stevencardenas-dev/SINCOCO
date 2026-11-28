@@ -1,3 +1,4 @@
+import IconoCargando from './IconoCargando.jsx'
 import { useState } from 'react'
 import { ArrowPathIcon, BuildingStorefrontIcon, PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import Modal from './Modal.jsx'
@@ -101,7 +102,7 @@ export default function AlmacenesGestion({ pestanas }) {
 
       {datos === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando almacenes…
+          <IconoCargando /> Cargando almacenes…
         </div>
       )}
 

@@ -10,7 +10,7 @@ export default function SelectorOrden({ opciones, value, onChange }) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         title="Ordenar por"
-        className="cursor-pointer bg-transparent text-xs font-semibold outline-none"
+        className="cursor-pointer rounded bg-transparent text-xs font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
       >
         {opciones.map((o) => (
           <option key={o.value} value={o.value}>

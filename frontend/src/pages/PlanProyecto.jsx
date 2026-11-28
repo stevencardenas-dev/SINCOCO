@@ -612,7 +612,7 @@ export default function PlanProyecto() {
               <x.icono className={`h-5 w-5 ${activa ? 'text-accent-400' : ''}`} />
               {x.label}
               {x.cuenta != null && (
-                <span title={x.ayuda} aria-label={x.ayuda} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${activa ? 'bg-accent-400 text-brand-950' : 'bg-white text-slate-600'}`}>
+                <span title={x.ayuda} aria-label={x.ayuda} className={`rounded-full px-2 py-0.5 text-xs font-bold ${activa ? 'bg-accent-400 text-brand-950' : 'bg-white text-slate-600'}`}>
                   {x.cuenta}
                 </span>
               )}
@@ -676,7 +676,7 @@ export default function PlanProyecto() {
 
 
       {(vista === 'cronograma' || vista === 'etapas') && etapas.length === 0 && etapasBaja.length === 0 && (
-        <div className="card px-6 py-14 text-center text-sm text-slate-500">
+        <div className="card estado-vacio">
           <p>Este proyecto aún no tiene etapas. {puedeEtapas && 'Defina la primera con «Nueva etapa».'}</p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {puedeEtapas && (
@@ -876,7 +876,7 @@ export default function PlanProyecto() {
               {puedeEtapas && (
                 <button type="button" className="btn-primary !py-2 text-sm" aria-keyshortcuts="N" title="Nueva etapa (N)" onClick={() => nuevaEtapa.abrir()}>
                   <PlusIcon className="h-5 w-5" /> Nueva etapa
-                  <kbd className="hidden rounded border border-black/15 bg-white/60 px-1 font-sans text-[10px] font-bold text-slate-500 sm:inline">N</kbd>
+                  <kbd className="hidden rounded border border-black/15 bg-white/60 px-1 font-sans text-2xs font-bold text-slate-500 sm:inline">N</kbd>
                 </button>
               )}
               {puedeAplicarPlantilla && (
@@ -1015,7 +1015,7 @@ export default function PlanProyecto() {
         <div className="card overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <div>
-              <h3 className="text-base font-bold text-slate-900">Acceso al proyecto</h3>
+              <h3 className="titulo-seccion">Acceso al proyecto</h3>
               <p className="text-xs text-slate-500">
                 Quién puede consultar este proyecto y sus actividades: solo las asignaciones vigentes dan acceso.
               </p>
@@ -1097,7 +1097,7 @@ export default function PlanProyecto() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <tr className="border-b border-slate-200 tabla-cabecera">
                     {['Trabajador', 'Alcance'].map((t) => (
                       <EncabezadoOrdenable key={t} titulo={t} orden={ordenGrupos} className="px-5 py-3"
                         onOrden={(x) => setOrdenGrupos((o) => alternarOrden(o, x))} />
@@ -1244,7 +1244,7 @@ export default function PlanProyecto() {
         <div className="overflow-x-auto">
     <table className="w-full min-w-[720px] text-left text-sm">
       <thead>
-        <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+        <tr className="border-b border-slate-200 tabla-cabecera">
           {['Descripción de la asignación', 'Actividad', 'Vigencia', 'Estado'].map((t) => (
             <EncabezadoOrdenable key={t} titulo={t} orden={ordenAcceso} className="px-5 py-3"
               onOrden={(x) => setOrdenAcceso((o) => alternarOrden(o, x))} />

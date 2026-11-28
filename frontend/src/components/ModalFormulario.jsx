@@ -59,7 +59,7 @@ export default function ModalFormulario({
             title={`${textoGuardar} (Ctrl + Enter)`}
           >
             {guardando ? textoGuardando : textoGuardar}
-            <kbd className="hidden rounded bg-brand-950/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold whitespace-nowrap sm:inline">Ctrl ↵</kbd>
+            <kbd className="hidden rounded bg-brand-950/10 px-1.5 py-0.5 font-sans text-2xs font-semibold whitespace-nowrap sm:inline">Ctrl ↵</kbd>
           </button>
           <button type="button" className="btn-ghost" onClick={onCerrar}>
             Cancelar

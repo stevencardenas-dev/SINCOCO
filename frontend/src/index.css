@@ -49,14 +49,28 @@
   }
   /* Acción principal: amarillo de marca con texto gris grafito */
   .btn-primary {
-    @apply inline-flex items-center gap-2 rounded-xl bg-accent-400 px-4 py-2.5 text-sm font-semibold text-brand-950 shadow-sm transition hover:bg-accent-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2;
+    @apply inline-flex items-center gap-2 rounded-xl bg-accent-400 px-4 py-2.5 text-sm font-semibold text-brand-950 shadow-sm transition hover:bg-accent-500 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-ghost {
-    @apply inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-accent-300 hover:bg-accent-50 focus:outline-none focus:ring-2 focus:ring-accent-400 focus:ring-offset-2;
+    @apply inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-accent-300 hover:bg-accent-50 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
   }
   /* Acción destructiva o irreversible a primera vista (p. ej. dar de baja). */
   .btn-peligro {
-    @apply inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2;
+    @apply inline-flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:border-red-300 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-400 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  /* Títulos: sección o tarjeta principal, y subtítulo dentro de una tarjeta. */
+  .titulo-seccion {
+    @apply text-base font-semibold text-slate-900;
+  }
+  .tabla-cabecera {
+    @apply bg-slate-50 text-xs uppercase tracking-wide text-slate-500;
+  }
+  /* Mensaje de «no hay datos»: suelto o dentro de un recuadro punteado. */
+  .estado-vacio {
+    @apply px-5 py-10 text-center text-sm text-slate-500;
+  }
+  .estado-vacio-caja {
+    @apply rounded-xl border border-dashed border-slate-200 px-5 py-10 text-center text-sm text-slate-500;
   }  .input {
     @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder-slate-400 shadow-sm outline-none transition focus:border-accent-400 focus:ring-2 focus:ring-accent-400/40;
   }
@@ -77,7 +91,7 @@
   }
   /* Botones de acción de las tablas: mismo tamaño, color según su función. */
   .btn-accion {
-    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition;
+    @apply inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-accion-editar {
     @apply border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100;

@@ -1,6 +1,6 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useState } from 'react'
 import {
-  ArrowPathIcon,
   ClipboardDocumentCheckIcon,
   ExclamationTriangleIcon,
   PencilSquareIcon,
@@ -160,7 +160,7 @@ export default function ActasRecepcion({ pestanas }) {
       <section className="card overflow-hidden">
         {actas.datos === null ? (
           <p className="flex items-center gap-3 px-5 py-6 text-sm text-slate-500">
-            <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando actas…
+            <IconoCargando /> Cargando actas…
           </p>
         ) : actas.datos.length === 0 ? (
           <p className="px-5 py-6 text-sm text-slate-500">
@@ -237,7 +237,7 @@ export default function ActasRecepcion({ pestanas }) {
         >
           {cargandoDetalle && !detalle ? (
             <p className="flex items-center gap-3 py-6 text-sm text-slate-500">
-              <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando acta…
+              <IconoCargando /> Cargando acta…
             </p>
           ) : (
             <div className="space-y-4">

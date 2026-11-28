@@ -1,5 +1,5 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useState } from 'react'
-import { ArrowPathIcon } from '@heroicons/react/24/outline'
 import PageHeader from '../components/PageHeader.jsx'
 import BotonActualizar from '../components/BotonActualizar.jsx'
 import AlertaFormulario from '../components/AlertaFormulario.jsx'
@@ -98,14 +98,14 @@ export default function Costos() {
       <section className="card overflow-hidden">
         {costos.datos === null ? (
           <p className="flex items-center gap-3 px-5 py-6 text-sm text-slate-500">
-            <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando…
+            <IconoCargando /> Cargando…
           </p>
         ) : costos.datos.length === 0 ? (
           <p className="px-5 py-6 text-sm text-slate-500">No hay proyectos con ese estado.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+              <thead className="tabla-cabecera">
                 <tr>
                   <th className="px-4 py-2 font-semibold">Proyecto</th>
                   <th className="px-4 py-2 font-semibold">Estado</th>

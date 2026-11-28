@@ -1,3 +1,4 @@
+import IconoCargando from './IconoCargando.jsx'
 import { useEffect, useState } from 'react'
 import {
   ArrowPathIcon,
@@ -45,7 +46,7 @@ const TIPO = {
 
 const dato = (etiqueta, valor) => (
   <div className="rounded-lg bg-slate-50 px-3 py-2">
-    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{etiqueta}</p>
+    <p className="text-2xs font-semibold uppercase tracking-wide text-slate-400">{etiqueta}</p>
     <p className="text-sm font-medium text-slate-800">{valor}</p>
   </div>
 )
@@ -79,7 +80,7 @@ export default function HistorialHerramienta({ herramienta, onCerrar }) {
 
       {!datos && !error && (
         <p className="flex items-center gap-3 py-8 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando historial…
+          <IconoCargando /> Cargando historial…
         </p>
       )}
 
@@ -122,7 +123,7 @@ export default function HistorialHerramienta({ herramienta, onCerrar }) {
                     <div className="rounded-xl border border-slate-200 px-3 py-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className={`badge ring-1 ${tipo.clase}`}>{tipo.label}</span>
-                        <span className="text-[11px] text-slate-400">{fmtFechaHora(m.fecha)}</span>
+                        <span className="text-xs text-slate-400">{fmtFechaHora(m.fecha)}</span>
                       </div>
 
                       {m.tipo === 'PRESTAMO' && (

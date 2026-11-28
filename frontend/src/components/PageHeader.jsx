@@ -18,7 +18,7 @@ export default function PageHeader({ title, subtitle, accion, children }) {
       b.setAttribute('aria-keyshortcuts', 'N')
       b.title = `${b.title || b.textContent.trim()} (N)`
       const k = document.createElement('kbd')
-      k.className = 'hidden rounded border border-black/15 bg-white/60 px-1 font-sans text-[10px] font-bold text-slate-500 sm:inline'
+      k.className = 'hidden rounded border border-black/15 bg-white/60 px-1 font-sans text-2xs font-bold text-slate-500 sm:inline'
       k.textContent = 'N'
       b.append(k)
     }

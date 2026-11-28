@@ -1,3 +1,5 @@
+import IconoCargando from './IconoCargando.jsx'
+import { COLOR } from '../lib/coloresGrafico.js'
 import { useEffect, useState } from 'react'
 import {
   ArrowPathIcon,
@@ -46,11 +48,11 @@ const ESTADOS = [
 ]
 
 const COLOR_ESTADO = {
-  PLANIFICACION: '#38bdf8',
-  EN_EJECUCION: '#34d399',
-  PAUSADO: '#fbbf24',
-  FINALIZADO: '#94a3b8',
-  CANCELADO: '#f87171',
+  PLANIFICACION: COLOR.info,
+  EN_EJECUCION: COLOR.exito,
+  PAUSADO: COLOR.advertencia,
+  FINALIZADO: COLOR.neutro,
+  CANCELADO: COLOR.error,
 }
 
 const VACIOS = { proyecto_id: '', estado: '', desde: '', hasta: '' }
@@ -78,7 +80,7 @@ export default function IndicadoresGerenciales() {
         <div>
           <div className="flex items-center gap-2">
             <ChartBarIcon className="h-5 w-5 text-brand-600" />
-            <h3 className="text-base font-bold text-slate-900">Indicadores gerenciales</h3>
+            <h3 className="titulo-seccion">Indicadores gerenciales</h3>
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
             Avance, estado, costo y alertas de tus proyectos, sin depender de una hoja de cálculo.
@@ -163,7 +165,7 @@ export default function IndicadoresGerenciales() {
 
       {!datos && !indicadores.error && (
         <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 px-4 py-10 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando indicadores…
+          <IconoCargando /> Cargando indicadores…
         </div>
       )}
 
@@ -209,7 +211,7 @@ export default function IndicadoresGerenciales() {
             <div className="xl:col-span-2">
               <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-semibold text-slate-800">Avance por proyecto</h4>
-                <div className="flex flex-wrap gap-2 text-[11px] text-slate-500">
+                <div className="flex flex-wrap gap-2 text-xs text-slate-500">
                   {ESTADOS.filter((e) => e.valor).map((e) => (
                     <span key={e.valor} className="inline-flex items-center gap-1">
                       <span
@@ -237,12 +239,12 @@ export default function IndicadoresGerenciales() {
                       layout="vertical"
                       margin={{ top: 4, right: 20, left: 4, bottom: 0 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={COLOR.rejilla} horizontal={false} />
                       <XAxis
                         type="number"
                         domain={[0, 100]}
                         unit="%"
-                        tick={{ fontSize: 12, fill: '#64748b' }}
+                        tick={{ fontSize: 12, fill: COLOR.texto }}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -250,13 +252,13 @@ export default function IndicadoresGerenciales() {
                         type="category"
                         dataKey="codigo"
                         width={92}
-                        tick={{ fontSize: 12, fill: '#64748b' }}
+                        tick={{ fontSize: 12, fill: COLOR.texto }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
-                        contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 13 }}
-                        cursor={{ fill: '#fefce8' }}
+                        contentStyle={{ borderRadius: 12, border: `1px solid ${COLOR.rejilla}`, fontSize: 13 }}
+                        cursor={{ fill: COLOR.resaltado }}
                         formatter={(v, _n, item) => [
                           `${v}% · ${estadoProyecto[String(item.payload.estado).toLowerCase()]?.label ?? item.payload.estado}`,
                           item.payload.nombre,
@@ -264,7 +266,7 @@ export default function IndicadoresGerenciales() {
                       />
                       <Bar dataKey="avance" radius={[0, 6, 6, 0]} barSize={18}>
                         {datos.proyectos.map((p) => (
-                          <Cell key={p.id} fill={COLOR_ESTADO[p.estado] ?? '#94a3b8'} />
+                          <Cell key={p.id} fill={COLOR_ESTADO[p.estado] ?? COLOR.neutro} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -288,7 +290,7 @@ export default function IndicadoresGerenciales() {
             <div>
               <h4 className="mb-2 text-sm font-semibold text-slate-800">Estado y último costo</h4>
               {datos.proyectos.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-500">
+                <p className="estado-vacio-caja">
                   Sin proyectos para mostrar.
                 </p>
               ) : (
@@ -315,7 +317,7 @@ export default function IndicadoresGerenciales() {
 
               <h4 className="mb-2 mt-4 text-sm font-semibold text-slate-800">Alertas activas</h4>
               {datos.alertas.activas.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-500">
+                <p className="estado-vacio-caja">
                   No hay alertas pendientes para tus proyectos.
                 </p>
               ) : (
@@ -323,7 +325,7 @@ export default function IndicadoresGerenciales() {
                   {datos.alertas.activas.map((a) => (
                     <li key={a.id} className="rounded-xl bg-amber-50/70 px-3 py-2 ring-1 ring-amber-100">
                       <p className="text-xs font-semibold text-slate-800">{a.titulo}</p>
-                      <p className="mt-0.5 line-clamp-2 text-[11px] text-slate-500">{a.descripcion}</p>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-slate-500">{a.descripcion}</p>
                     </li>
                   ))}
                 </ul>

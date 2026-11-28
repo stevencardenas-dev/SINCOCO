@@ -1,6 +1,6 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useState } from 'react'
 import {
-  ArrowPathIcon,
   ArrowUturnLeftIcon,
   CubeIcon,
   PencilSquareIcon,
@@ -435,7 +435,7 @@ export default function Materiales() {
 
       {materiales === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando materiales…
+          <IconoCargando /> Cargando materiales…
         </div>
       )}
 

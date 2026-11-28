@@ -23,7 +23,7 @@ export default function Pestanas({ tabs, activo, onCambiar, etiqueta = 'Seccione
             {Icono && <Icono className={`h-5 w-5 ${activa ? 'text-accent-400' : ''}`} />}
             {t.label}
             {t.cuenta != null && (
-              <span title={t.ayuda} aria-label={t.ayuda} className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${activa ? 'bg-accent-400 text-brand-950' : 'bg-white text-slate-600'}`}>
+              <span title={t.ayuda} aria-label={t.ayuda} className={`rounded-full px-2 py-0.5 text-xs font-bold ${activa ? 'bg-accent-400 text-brand-950' : 'bg-white text-slate-600'}`}>
                 {t.cuenta}
               </span>
             )}

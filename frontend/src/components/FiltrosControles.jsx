@@ -8,7 +8,7 @@
 export function SeccionFiltros({ titulo, icono: Icono, children }) {
   return (
     <section className="space-y-2.5">
-      <h3 className="flex items-center gap-1.5 border-b border-slate-100 pb-1 text-[11px] font-bold uppercase tracking-wider text-brand-700">
+      <h3 className="flex items-center gap-1.5 border-b border-slate-100 pb-1 text-xs font-bold uppercase tracking-wider text-brand-700">
         {Icono && <Icono className="h-3.5 w-3.5 text-accent-500" />}
         {titulo}
       </h3>

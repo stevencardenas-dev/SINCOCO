@@ -229,9 +229,9 @@ export default function FiltrosDesplegable({
           <FunnelIcon className="h-4 w-4" />
           {buscador ? 'Filtros' : titulo}
           {total > 0 && (
-            <span className="rounded-full bg-brand-900 px-1.5 text-[11px] font-bold leading-[18px] text-white">{total}</span>
+            <span className="rounded-full bg-brand-900 px-1.5 text-xs font-bold leading-[18px] text-white">{total}</span>
           )}
-          <kbd className="hidden rounded border border-black/15 bg-white/60 px-1 font-sans text-[10px] font-bold text-slate-500 sm:inline">F</kbd>
+          <kbd className="hidden rounded border border-black/15 bg-white/60 px-1 font-sans text-2xs font-bold text-slate-500 sm:inline">F</kbd>
         </button>
 
         {hayAlgo && (
@@ -273,7 +273,7 @@ export default function FiltrosDesplegable({
 
       {/* Telón: oscurece el fondo y cierra el panel al hacer clic. */}
       {abierto && (
-        <div className="fixed inset-0 z-40 bg-brand-950/30" onClick={() => setAbierto(false)} aria-hidden="true" />
+        <div className="fixed inset-0 z-40 bg-brand-950/50" onClick={() => setAbierto(false)} aria-hidden="true" />
       )}
 
       {/* Panel lateral fijo: ocupa toda la altura de la ventana, así nunca se recorta
@@ -296,7 +296,7 @@ export default function FiltrosDesplegable({
               onClick={borrarTodo}
             >
               Borrar filtros
-              <kbd className="hidden rounded border border-red-100 bg-red-50 px-1.5 py-0.5 font-sans text-[10px] font-semibold whitespace-nowrap text-red-500 sm:inline">Ctrl ⇧ L</kbd>
+              <kbd className="hidden rounded border border-red-100 bg-red-50 px-1.5 py-0.5 font-sans text-2xs font-semibold whitespace-nowrap text-red-500 sm:inline">Ctrl ⇧ L</kbd>
             </button>
           )}
           <button
@@ -306,7 +306,7 @@ export default function FiltrosDesplegable({
             aria-keyshortcuts="Escape"
             className="flex items-center gap-1.5 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400"
           >
-            <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-slate-400 sm:inline">Esc</kbd>
+            <kbd className="hidden rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans text-2xs font-semibold text-slate-400 sm:inline">Esc</kbd>
             <XMarkIcon className="h-5 w-5" />
           </button>
           </div>
@@ -324,7 +324,7 @@ export default function FiltrosDesplegable({
             onClick={() => setAbierto(false)}
           >
             Listo
-            <kbd className="hidden rounded bg-brand-950/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold whitespace-nowrap sm:inline">Ctrl ↵</kbd>
+            <kbd className="hidden rounded bg-brand-950/10 px-1.5 py-0.5 font-sans text-2xs font-semibold whitespace-nowrap sm:inline">Ctrl ↵</kbd>
           </button>
         </div>
       </aside>
