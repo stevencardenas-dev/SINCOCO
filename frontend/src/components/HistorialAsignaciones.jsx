@@ -3,6 +3,7 @@ import Modal from './Modal.jsx'
 import { Interruptor } from './FiltrosControles.jsx'
 import { historialAsignacionesApi } from '../services/asignaciones'
 import { fmtFecha } from '../lib/format.js'
+import { descargarBlob } from '../lib/descargar.js'
 
 /**
  * HU-06 · historial de asignaciones de un trabajador.
@@ -62,12 +63,7 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
       const nombre =
         /filename="([^"]+)"/.exec(res.headers?.['content-disposition'] ?? '')?.[1] ??
         'historial-asignaciones.html'
-      const url = URL.createObjectURL(res.data)
-      const enlace = document.createElement('a')
-      enlace.href = url
-      enlace.download = nombre
-      enlace.click()
-      URL.revokeObjectURL(url)
+      descargarBlob(res.data, nombre)
     } catch {
       setError('No se pudo generar el documento del historial.')
     }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import PageHeader from '../components/PageHeader.jsx'
-import { reportesApi, descargarBlob } from '../services/reportes'
+import { reportesApi } from '../services/reportes'
+import { descargarBlob } from '../lib/descargar.js'
 import { mensajeError } from '../lib/errores'
 import { fmtCOP, fmtFecha } from '../lib/format.js'
 

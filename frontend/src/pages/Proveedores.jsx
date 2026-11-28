@@ -27,6 +27,7 @@ import { useRecurso } from '../hooks/useRecurso'
 import { useFiltros } from '../hooks/useFiltros'
 import { useFormulario } from '../hooks/useFormulario'
 import { fmtFecha } from '../lib/format.js'
+import { descargarBlob } from '../lib/descargar.js'
 import { mensajeError } from '../lib/errores'
 
 /**
@@ -123,12 +124,7 @@ function DocumentosProveedor({ proveedor, puedeAdjuntar, onCerrar, onCambio }) {
   const descargar = async (d) => {
     try {
       const blob = await proveedoresApi.descargar(proveedor.id, d.id)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = d.nombre_archivo
-      a.click()
-      URL.revokeObjectURL(url)
+      descargarBlob(blob, d.nombre_archivo)
     } catch (e) {
       setError(mensajeError(e, 'No se pudo descargar el documento.'))
     }
