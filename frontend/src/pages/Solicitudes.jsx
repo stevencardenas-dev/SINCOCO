@@ -19,10 +19,12 @@ const TABS = [
 export default function Solicitudes() {
   const { puede } = useAuth()
   const [tab, setTab] = useState('herramientas')
-  // Quien atiende las de materiales las tiene en Materiales → Despachos: aquí no se repiten.
-  const enDespachos = puede('solicitudes_materiales.resolver') && puede('materiales.listar')
+  // Quien solo atiende las de materiales (bodega) las tiene en Materiales → Despachos.
+  // Quien puede pedirlas (maestro de obra, administrador) las pide y sigue aquí.
+  const soloAtiende =
+    !puede('solicitudes_materiales.crear') && puede('solicitudes_materiales.resolver') && puede('materiales.listar')
 
-  if (enDespachos) return <SolicitudesHerramientas />
+  if (soloAtiende) return <SolicitudesHerramientas />
 
   const pestanas = (
     <Pestanas tabs={TABS.map((t) => ({ ...t, icono: ICONOS_TAB[t.id] }))} activo={tab} onCambiar={setTab} />
