@@ -26,11 +26,11 @@ import { fmtFecha } from '../lib/format.js'
 import SelectBuscable from '../components/SelectBuscable.jsx'
 
 /**
- * Solicitudes de materiales, en dos pantallas:
- *  - Solicitudes → Materiales (HU-08): el maestro de obra pide materiales para una
- *    actividad de su proyecto y sigue su estado.
- *  - Materiales → Despachos (`despachos`; HU-36 · HU-26): bodega aprueba (total o
- *    parcial), rechaza, despacha y cancela saldos.
+ * Solicitudes de materiales. Cada usuario las ve en un solo sitio:
+ *  - Materiales → Despachos (`despachos`; HU-36 · HU-26): quien las resuelve (bodega
+ *    y administrador) aprueba, rechaza, despacha y cancela saldos.
+ *  - Solicitudes → Materiales (HU-08): los demás, como el maestro de obra, piden
+ *    materiales para una actividad y siguen su estado.
  * Estados: pendiente, aprobada, despachada (parcial/total), rechazada y cancelada.
  */
 const ESTADOS = {
@@ -54,10 +54,8 @@ const VACIO = { proyecto_id: '', actividad_id: '', fecha_requerida: '', observac
 
 export default function SolicitudesMateriales({ pestanas, despachos = false }) {
   const { puede } = useAuth()
-  const puedeCrear = !despachos && puede('solicitudes_materiales.crear')
-  // Se atiende en Materiales → Despachos; quien no entra a Materiales sigue atendiendo aquí.
-  const atiendeEnMateriales = puede('solicitudes_materiales.resolver') && puede('materiales.listar')
-  const puedeResolver = puede('solicitudes_materiales.resolver') && (despachos || !atiendeEnMateriales)
+  const puedeCrear = puede('solicitudes_materiales.crear')
+  const puedeResolver = puede('solicitudes_materiales.resolver')
   const [form, setForm] = useState(VACIO)
   const [lineas, setLineas] = useState([{ ...LINEA }])
   const [actividades, setActividades] = useState([])
@@ -343,11 +341,6 @@ export default function SolicitudesMateriales({ pestanas, despachos = false }) {
         )}
       </PageHeader>
       {pestanas}
-      {!despachos && atiendeEnMateriales && (
-        <Link to="/materiales?tab=despachos" className="btn-ghost inline-flex items-center gap-1.5 text-sm">
-          <TruckIcon className="h-4 w-4" aria-hidden="true" /> Atender en Materiales → Despachos
-        </Link>
-      )}
       {solicitudes.error && <AlertaFormulario mensaje={solicitudes.error} />}
       {solicitudes.aviso && <AlertaFormulario tipo="aviso" mensaje={solicitudes.aviso} />}
       {aviso && <AlertaFormulario tipo="aviso" mensaje={aviso} />}
