@@ -230,7 +230,7 @@ export default function Login() {
           </p>
           </div>
 
-          <p className="text-center text-[11px] text-slate-400 lg:hidden">
+          <p className="text-center text-xs text-slate-400 lg:hidden">
             Constructora XYZ · Cúcuta
           </p>
         </div>

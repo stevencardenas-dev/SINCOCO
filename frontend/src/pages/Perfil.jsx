@@ -1,7 +1,7 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useState } from 'react'
 import AlertaFormulario from '../components/AlertaFormulario.jsx'
 import {
-  ArrowPathIcon,
   IdentificationIcon,
   KeyIcon,
   MapPinIcon,
@@ -109,7 +109,7 @@ export default function Perfil() {
 
       {perfil === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando su información…
+          <IconoCargando /> Cargando su información…
         </div>
       )}
 
@@ -130,7 +130,7 @@ export default function Perfil() {
           <div className="card p-6">
             <div className="flex items-center gap-2">
               <UserCircleIcon className="h-5 w-5 text-brand-600" />
-              <h3 className="text-base font-semibold text-slate-900">Mi cuenta</h3>
+              <h3 className="titulo-seccion">Mi cuenta</h3>
             </div>
             <dl className="mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
               <div>
@@ -171,7 +171,7 @@ export default function Perfil() {
           <div className="card p-6">
             <div className="flex items-center gap-2">
               <IdentificationIcon className="h-5 w-5 text-brand-600" />
-              <h3 className="text-base font-semibold text-slate-900">Mis datos de trabajador</h3>
+              <h3 className="titulo-seccion">Mis datos de trabajador</h3>
             </div>
 
             {!trabajador ? (
@@ -266,7 +266,7 @@ export default function Perfil() {
           <div className="card p-6">
             <div className="flex items-center gap-2">
               <KeyIcon className="h-5 w-5 text-brand-600" />
-              <h3 className="text-base font-semibold text-slate-900">Cambiar mi contraseña</h3>
+              <h3 className="titulo-seccion">Cambiar mi contraseña</h3>
             </div>
             <p className="mt-1 text-sm text-slate-500">
               Mínimo 8 caracteres. Debe escribir su contraseña actual para confirmar el cambio.

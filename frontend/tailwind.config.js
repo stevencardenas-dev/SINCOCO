@@ -33,6 +33,10 @@ export default {
           700: '#a16207',
         },
       },
+      // Solo para rótulos muy compactos (cronograma, insignias); el mínimo normal es text-xs.
+      fontSize: {
+        '2xs': ['0.6875rem', '1rem'],
+      },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'Segoe UI', 'sans-serif'],
       },

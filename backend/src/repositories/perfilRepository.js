@@ -35,15 +35,6 @@ export async function findPasswordHash(usuarioId) {
   return rows[0]?.password_hash ?? null
 }
 
-/** `trabajadores.numero_documento` es UNIQUE: se comprueba antes de escribir. */
-export async function documentoEnUso(numeroDocumento, exceptoTrabajadorId) {
-  const [rows] = await pool.query(
-    'SELECT id FROM trabajadores WHERE numero_documento = ? AND id <> ? LIMIT 1',
-    [numeroDocumento, exceptoTrabajadorId],
-  )
-  return rows[0] ?? null
-}
-
 /** `trabajadores.email` es UNIQUE: se comprueba antes de escribir. */
 export async function emailEnUso(email, exceptoTrabajadorId) {
   if (!email) return null

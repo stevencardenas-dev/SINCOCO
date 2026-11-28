@@ -1,3 +1,5 @@
+import ConfirmarEliminar from '../components/ConfirmarEliminar.jsx'
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useState } from 'react'
 import {
   ArrowDownTrayIcon,
@@ -27,6 +29,7 @@ import { useRecurso } from '../hooks/useRecurso'
 import { useFiltros } from '../hooks/useFiltros'
 import { useFormulario } from '../hooks/useFormulario'
 import { fmtFecha } from '../lib/format.js'
+import { descargarBlob } from '../lib/descargar.js'
 import { mensajeError } from '../lib/errores'
 
 /**
@@ -72,6 +75,7 @@ function DocumentosProveedor({ proveedor, puedeAdjuntar, onCerrar, onCambio }) {
   const [tipo, setTipo] = useState('CERTIFICADO')
   const [archivo, setArchivo] = useState(null)
   const [subiendo, setSubiendo] = useState(false)
+  const [porEliminar, setPorEliminar] = useState(null)
   const [clave, setClave] = useState(0) // reinicia el input de archivo
 
   const cargar = () =>
@@ -123,19 +127,13 @@ function DocumentosProveedor({ proveedor, puedeAdjuntar, onCerrar, onCambio }) {
   const descargar = async (d) => {
     try {
       const blob = await proveedoresApi.descargar(proveedor.id, d.id)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = d.nombre_archivo
-      a.click()
-      URL.revokeObjectURL(url)
+      descargarBlob(blob, d.nombre_archivo)
     } catch (e) {
       setError(mensajeError(e, 'No se pudo descargar el documento.'))
     }
   }
 
   const eliminar = async (d) => {
-    if (!window.confirm(`¿Eliminar «${d.nombre_archivo}»?`)) return
     try {
       await proveedoresApi.eliminarDocumento(proveedor.id, d.id)
       await cargar()
@@ -197,7 +195,7 @@ function DocumentosProveedor({ proveedor, puedeAdjuntar, onCerrar, onCambio }) {
         </p>
       )}
       {docs !== null && docs.length === 0 && (
-        <p className="py-6 text-center text-sm text-slate-500">Este proveedor aún no tiene documentos de soporte.</p>
+        <p className="estado-vacio">Este proveedor aún no tiene documentos de soporte.</p>
       )}
       {docs !== null && docs.length > 0 && (
         <ul className="divide-y divide-slate-100">
@@ -223,7 +221,7 @@ function DocumentosProveedor({ proveedor, puedeAdjuntar, onCerrar, onCambio }) {
                 <button
                   type="button"
                   className="btn-accion"
-                  onClick={() => eliminar(d)}
+                  onClick={() => setPorEliminar(d)}
                   aria-label={`Eliminar ${d.nombre_archivo}`}
                 >
                   <TrashIcon className="h-4 w-4" />
@@ -233,6 +231,14 @@ function DocumentosProveedor({ proveedor, puedeAdjuntar, onCerrar, onCambio }) {
           ))}
         </ul>
       )}
+      <ConfirmarEliminar
+        nombre={porEliminar?.nombre_archivo}
+        onCancelar={() => setPorEliminar(null)}
+        onConfirmar={() => {
+          setPorEliminar(null)
+          eliminar(porEliminar)
+        }}
+      />
     </Modal>
   )
 }
@@ -462,7 +468,7 @@ export default function Proveedores({ pestanas }) {
 
       {proveedores === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando proveedores…
+          <IconoCargando /> Cargando proveedores…
         </div>
       )}
 

@@ -1,6 +1,7 @@
+import IconoCargando from '../components/IconoCargando.jsx'
+import { COLOR } from '../lib/coloresGrafico.js'
 import { Link } from 'react-router-dom'
 import {
-  ArrowPathIcon,
   ArrowRightIcon,
   BellAlertIcon,
   CheckCircleIcon,
@@ -128,7 +129,7 @@ export default function Dashboard() {
 
       {!datos && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando indicadores…
+          <IconoCargando /> Cargando indicadores…
         </div>
       )}
 
@@ -180,8 +181,8 @@ export default function Dashboard() {
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-slate-900">Avance de proyectos</h3>
-                    <span className="badge bg-accent-100 px-2 py-0 text-[10px] uppercase tracking-wide text-accent-700 ring-1 ring-accent-300">
+                    <h3 className="titulo-seccion">Avance de proyectos</h3>
+                    <span className="badge bg-accent-100 px-2 py-0 text-2xs uppercase tracking-wide text-accent-700 ring-1 ring-accent-300">
                       Próximamente
                     </span>
                   </div>
@@ -215,16 +216,16 @@ export default function Dashboard() {
                     >
                       <defs>
                         <linearGradient id="gradAvance" x1="0" y1="0" x2="1" y2="0">
-                          <stop offset="0%" stopColor="#fde047" />
-                          <stop offset="100%" stopColor="#eab308" />
+                          <stop offset="0%" stopColor={COLOR.marcaClara} />
+                          <stop offset="100%" stopColor={COLOR.marca} />
                         </linearGradient>
                       </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" horizontal={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke={COLOR.rejilla} horizontal={false} />
                       <XAxis
                         type="number"
                         domain={[0, 100]}
                         unit="%"
-                        tick={{ fontSize: 12, fill: '#64748b' }}
+                        tick={{ fontSize: 12, fill: COLOR.texto }}
                         axisLine={false}
                         tickLine={false}
                       />
@@ -232,13 +233,13 @@ export default function Dashboard() {
                         type="category"
                         dataKey="codigo"
                         width={116}
-                        tick={{ fontSize: 12, fill: '#64748b' }}
+                        tick={{ fontSize: 12, fill: COLOR.texto }}
                         axisLine={false}
                         tickLine={false}
                       />
                       <Tooltip
-                        contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 13 }}
-                        cursor={{ fill: '#fefce8' }}
+                        contentStyle={{ borderRadius: 12, border: `1px solid ${COLOR.rejilla}`, fontSize: 13 }}
+                        cursor={{ fill: COLOR.resaltado }}
                         formatter={(v) => [`${v}%`, 'Avance']}
                         labelFormatter={(codigo) =>
                           proyectos.avance.find((p) => p.codigo === codigo)?.nombre ?? codigo
@@ -254,7 +255,7 @@ export default function Dashboard() {
             {/* Alertas de inventario */}
             <div className="card bg-gradient-to-b from-accent-50 to-white p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h3 className="text-base font-bold text-slate-900">Alertas de inventario</h3>
+                <h3 className="titulo-seccion">Alertas de inventario</h3>
                 <span className="badge bg-amber-50 text-amber-700 ring-1 ring-amber-200">
                   {inventario.bajo_stock} activas
                 </span>
@@ -319,8 +320,8 @@ export default function Dashboard() {
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-bold text-slate-900">Incidencias de obra</h3>
-                  <span className="badge bg-accent-100 px-2 py-0 text-[10px] uppercase tracking-wide text-accent-700 ring-1 ring-accent-300">
+                  <h3 className="titulo-seccion">Incidencias de obra</h3>
+                  <span className="badge bg-accent-100 px-2 py-0 text-2xs uppercase tracking-wide text-accent-700 ring-1 ring-accent-300">
                     Próximamente
                   </span>
                 </div>
@@ -370,7 +371,7 @@ export default function Dashboard() {
                       <p className="mt-3 text-sm font-semibold text-slate-800">{i.proyecto}</p>
                       <p className="mt-1 text-xs font-medium text-slate-600">{i.titulo}</p>
                       <p className="mt-1 line-clamp-2 text-xs text-slate-500">{i.descripcion}</p>
-                      <p className="mt-2 text-[11px] text-slate-400">
+                      <p className="mt-2 text-xs text-slate-400">
                         {fmtFecha(i.fecha_incidencia)}
                       </p>
                     </div>

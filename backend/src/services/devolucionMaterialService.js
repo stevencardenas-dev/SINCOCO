@@ -28,12 +28,6 @@ export const opcionesDevolucion = () => repo.opciones()
 export const actividadesParaDevolucion = (proyectoId) => repo.actividadesDeProyecto(entero(proyectoId, 'proyecto_id'))
 export const salidasParaDevolucion = (proyectoId) => repo.salidasDeProyecto(entero(proyectoId, 'proyecto_id'))
 
-export async function obtenerDevolucion(id) {
-  const d = await repo.findById(id)
-  if (!d) throw new AppError('Devolución no encontrada', 404)
-  return d
-}
-
 export async function registrarDevolucion(body = {}, ctx) {
   const almacenId = entero(body.almacen_id, 'almacen_id')
   const proyectoId = entero(body.proyecto_id, 'proyecto_id')

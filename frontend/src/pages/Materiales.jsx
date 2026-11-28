@@ -1,6 +1,6 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useState } from 'react'
 import {
-  ArrowPathIcon,
   ArrowUturnLeftIcon,
   CubeIcon,
   PencilSquareIcon,
@@ -93,9 +93,10 @@ export default function Materiales() {
   )
 
   useEffect(() => {
-    materialesApi.categorias().then(setCategorias).catch(() => {})
-    materialesApi.unidades().then(setUnidades).catch(() => {})
-    materialesApi.almacenes().then(setAlmacenes).catch(() => {})
+    const fallo = () => setError('No se pudieron cargar categorías, unidades o almacenes. Recargue la página.')
+    materialesApi.categorias().then(setCategorias).catch(fallo)
+    materialesApi.unidades().then(setUnidades).catch(fallo)
+    materialesApi.almacenes().then(setAlmacenes).catch(fallo)
   }, [])
 
   /** CU-07: registrar o actualizar. `registro` es el material en edición (null = nuevo). */
@@ -434,7 +435,7 @@ export default function Materiales() {
 
       {materiales === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando materiales…
+          <IconoCargando /> Cargando materiales…
         </div>
       )}
 

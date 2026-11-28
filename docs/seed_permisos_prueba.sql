@@ -47,6 +47,10 @@ INSERT INTO `permisos` (`nombre`, `descripcion`, `modulo`) VALUES
   ('actividades.reprogramar', 'Reprogramar las fechas de una actividad', 'planificacion'),
   -- HU-17: la bitácora se consulta con un permiso propio, no con el de usuarios.
   ('auditoria.listar',         'Consultar la bitácora de trazabilidad',    'auditoria'),
+  -- HU-15 · HU-25 · HU-39: costos y reportes con permiso propio (gerente y administrador).
+  ('costos.listar',            'Consultar costos consolidados y desviaciones', 'costos'),
+  ('costos.consolidar',        'Ejecutar la consolidación de costos de un proyecto', 'costos'),
+  ('reportes.generar',         'Generar y exportar reportes',              'reportes'),
   -- Catálogos del personal (cargos y especialidades) y de clientes.
   ('catalogos.listar',         'Consultar los catálogos de cargos, especialidades y clientes', 'catalogos'),
   ('catalogos.gestionar',      'Crear, editar y dar de baja cargos, especialidades y clientes', 'catalogos'),
@@ -98,7 +102,8 @@ WHERE r.`nombre` = 'GERENTE'
     'actividades.listar', 'actividades.crear', 'actividades.editar', 'actividades.dar_baja',
     'avance.registrar', 'avance.listar',
     'incidencias.listar', 'incidencias.crear', 'incidencias.editar',
-    'catalogos.listar', 'catalogos.gestionar'
+    'catalogos.listar', 'catalogos.gestionar',
+    'costos.listar', 'costos.consolidar', 'reportes.generar'
   );
 
 -- MAESTRO_OBRA: gestiona el plan de trabajo (etapas y actividades) y edita sus

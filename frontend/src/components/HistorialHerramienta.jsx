@@ -1,3 +1,4 @@
+import IconoCargando from './IconoCargando.jsx'
 import { useEffect, useState } from 'react'
 import {
   ArrowPathIcon,
@@ -8,7 +9,7 @@ import {
 import Modal from './Modal.jsx'
 import AlertaFormulario from './AlertaFormulario.jsx'
 import { herramientasApi } from '../services/herramientas'
-import { fmtFecha, fmtFechaHora } from '../lib/format.js'
+import { fmtCOP, fmtFecha, fmtFechaHora } from '../lib/format.js'
 import { mensajeError } from '../lib/errores'
 
 /**
@@ -45,7 +46,7 @@ const TIPO = {
 
 const dato = (etiqueta, valor) => (
   <div className="rounded-lg bg-slate-50 px-3 py-2">
-    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{etiqueta}</p>
+    <p className="text-2xs font-semibold uppercase tracking-wide text-slate-400">{etiqueta}</p>
     <p className="text-sm font-medium text-slate-800">{valor}</p>
   </div>
 )
@@ -79,7 +80,7 @@ export default function HistorialHerramienta({ herramienta, onCerrar }) {
 
       {!datos && !error && (
         <p className="flex items-center gap-3 py-8 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando historial…
+          <IconoCargando /> Cargando historial…
         </p>
       )}
 
@@ -122,7 +123,7 @@ export default function HistorialHerramienta({ herramienta, onCerrar }) {
                     <div className="rounded-xl border border-slate-200 px-3 py-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className={`badge ring-1 ${tipo.clase}`}>{tipo.label}</span>
-                        <span className="text-[11px] text-slate-400">{fmtFechaHora(m.fecha)}</span>
+                        <span className="text-xs text-slate-400">{fmtFechaHora(m.fecha)}</span>
                       </div>
 
                       {m.tipo === 'PRESTAMO' && (
@@ -148,7 +149,7 @@ export default function HistorialHerramienta({ herramienta, onCerrar }) {
                       {m.tipo === 'SALIDA_REPARACION' && (
                         <p className="mt-2 text-sm text-slate-700">
                           Salió de reparación tras {m.dias_en_reparacion} día(s).
-                          {m.costo === null ? '' : ` Costo: $ ${Number(m.costo).toLocaleString('es-CO')}.`}
+                          {m.costo === null ? '' : ` Costo: ${fmtCOP(Number(m.costo))}.`}
                         </p>
                       )}
 

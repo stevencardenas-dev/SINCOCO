@@ -71,7 +71,7 @@ export default function Incidencias() {
   )
 
   useEffect(() => {
-    proyectosApi.listar().then(setProyectos).catch(() => {})
+    proyectosApi.listar().then(setProyectos).catch(() => registro.setError('No se pudieron cargar los proyectos.'))
   }, [])
 
   const registro = useFormulario(VACIO, {
@@ -99,7 +99,7 @@ export default function Incidencias() {
   useEffect(() => {
     setActividades([])
     if (!form.proyecto_id) return
-    actividadesApi.listar({ proyecto_id: form.proyecto_id }).then(setActividades).catch(() => {})
+    actividadesApi.listar({ proyecto_id: form.proyecto_id }).then(setActividades).catch(() => registro.setError('No se pudieron cargar las actividades del proyecto.'))
   }, [form.proyecto_id])
 
   const seguimiento = useFormulario(VACIO_SEGUIMIENTO, {

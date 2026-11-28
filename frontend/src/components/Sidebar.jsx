@@ -42,9 +42,9 @@ const NAV = [
     group: 'Operación',
     items: [
       { to: '/', label: 'Dashboard', icon: HomeIcon, end: true, roles: TODOS },
-      { to: '/proyectos', label: 'Proyectos', icon: FolderIcon, roles: [ADMIN, GERENTE, MAESTRO] },
+      { to: '/proyectos', label: 'Proyectos', icon: FolderIcon, permiso: ['proyectos.listar'] },
       { to: '/personal', label: 'Personal', icon: UsersIcon, roles: [ADMIN, GERENTE] },
-      { to: '/usuarios', label: 'Usuarios', icon: UserCircleIcon, roles: [ADMIN] },
+      { to: '/usuarios', label: 'Usuarios', icon: UserCircleIcon, permiso: ['usuarios.listar'] },
     ],
   },
   {
@@ -62,7 +62,7 @@ const NAV = [
     items: [
       { to: '/proveedores', label: 'Proveedores', icon: TruckIcon, permiso: ['proveedores.listar', 'servicios_externos.listar'] },
       { to: '/incidencias', label: 'Incidencias', icon: ExclamationTriangleIcon, permiso: ['incidencias.listar'] },
-      { to: '/costos', label: 'Costos', icon: CurrencyDollarIcon, roles: [ADMIN, GERENTE] },
+      { to: '/costos', label: 'Costos', icon: CurrencyDollarIcon, permiso: ['costos.listar'] },
     ],
   },
   {
@@ -73,9 +73,9 @@ const NAV = [
       // y permisos (`catalogos.listar` / `catalogos.gestionar`): así el menú y
       // esa pantalla no se contradicen si el administrador cambia la matriz.
       { to: '/catalogo', label: 'Gestión Administrativa', icon: RectangleStackIcon, permiso: ['catalogos.listar', 'catalogos.gestionar'] },
-      { to: '/reportes', label: 'Reportes', icon: DocumentChartBarIcon, roles: [ADMIN, GERENTE] },
-      { to: '/auditoria', label: 'Auditoría', icon: ShieldCheckIcon, roles: [ADMIN] },
-      { to: '/roles', label: 'Roles y permisos', icon: KeyIcon, roles: [ADMIN] },
+      { to: '/reportes', label: 'Reportes', icon: DocumentChartBarIcon, permiso: ['reportes.generar'] },
+      { to: '/auditoria', label: 'Auditoría', icon: ShieldCheckIcon, permiso: ['auditoria.listar'] },
+      { to: '/roles', label: 'Roles y permisos', icon: KeyIcon, permiso: ['roles.gestionar'] },
     ],
   },
 ]
@@ -138,7 +138,7 @@ export default function Sidebar({ open, onClose, collapsed = false, onToggle }) 
           <Logo className="h-10 w-10" />
           <div className={collapsed ? 'lg:hidden' : ''}>
             <p className="text-base font-bold leading-tight tracking-tight text-white">SINCOCO</p>
-            <p className="text-[11px] font-medium text-slate-400">Control de proyectos</p>
+            <p className="text-xs font-medium text-slate-400">Control de proyectos</p>
           </div>
         </NavLink>
         <button
@@ -157,7 +157,7 @@ export default function Sidebar({ open, onClose, collapsed = false, onToggle }) 
       <nav className={`sidebar-scroll flex-1 space-y-6 overflow-y-auto px-4 pb-6 pt-6 ${collapsed ? 'lg:px-2' : ''}`}>
         {nav.map((group) => (
           <div key={group.group}>
-            <p className={`mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 ${collapsed ? 'lg:sr-only' : ''}`}>
+            <p className={`mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400 ${collapsed ? 'lg:sr-only' : ''}`}>
               {group.group}
             </p>
             <ul className="space-y-1">
@@ -224,7 +224,7 @@ export default function Sidebar({ open, onClose, collapsed = false, onToggle }) 
           ) : (
             <>
               <ChevronDoubleLeftIcon className="h-5 w-5" /> Retraer
-              <kbd className="ml-auto rounded bg-brand-800 px-1.5 py-0.5 text-[10px]">Ctrl B</kbd>
+              <kbd className="ml-auto rounded bg-brand-800 px-1.5 py-0.5 text-2xs">Ctrl B</kbd>
             </>
           )}
         </button>

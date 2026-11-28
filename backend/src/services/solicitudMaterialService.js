@@ -1,6 +1,7 @@
 import * as repo from '../repositories/solicitudMaterialRepository.js'
 import * as proyectoRepository from '../repositories/proyectoRepository.js'
 import { verificarAccesoProyecto } from './accesoService.js'
+import { verificarProyectoOperable } from './proyectoEstadoService.js'
 import { rolTienePermiso } from '../middleware/permisos.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { AppError } from '../utils/AppError.js'
@@ -228,6 +229,9 @@ export async function despacharSolicitud(id, body = {}, ctx) {
   const observaciones = textoOpcional(body.observaciones)
   revisarLargo(observaciones, 500, 'observaciones')
   const indicadas = new Map((Array.isArray(body.detalles) ? body.detalles : []).map((d) => [Number(d?.detalle_id), d?.cantidad]))
+  // HU-38: no hay salidas nuevas en un proyecto congelado, finalizado o de baja.
+  const previa = await repo.findById(id)
+  if (previa) await verificarProyectoOperable(previa.proyecto_id)
   await repo.despachar({
     id, almacenId, trabajadorId, usuarioId: ctx.usuarioId, observaciones,
     validar: (sol, lineas) => {

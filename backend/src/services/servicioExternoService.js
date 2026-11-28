@@ -23,8 +23,6 @@ import { AppError } from '../utils/AppError.js'
 export const ESTADOS_SERVICIO = ['PROGRAMADO', 'EN_EJECUCION', 'FINALIZADO', 'CANCELADO']
 const ESTADOS_PROYECTO_CERRADO = ['FINALIZADO', 'CANCELADO']
 
-export const AUTORIZACIONES = ['NO_REQUIERE', 'PENDIENTE', 'AUTORIZADA', 'RECHAZADA']
-
 // Los montos se comparan en centavos para no perder precisión con decimales.
 const aCentavos = (monto) => Math.round(Number(monto) * 100)
 

@@ -90,6 +90,7 @@ mock.module('../src/repositories/proyectoRepository.js', { namedExports: { findB
 mock.module('../src/services/accesoService.js', { namedExports: { verificarAccesoProyecto: async () => {} } })
 mock.module('../src/middleware/permisos.js', { namedExports: { rolTienePermiso: async (rol) => rol === 'ENCARGADO_BODEGA' } })
 mock.module('../src/db/bitacora.js', { namedExports: { registrar: async () => {} } })
+mock.module('../src/services/proyectoEstadoService.js', { namedExports: { verificarProyectoOperable: async () => {} } })
 
 const {
   crearSolicitud, aprobarSolicitud, rechazarSolicitud, catalogoMateriales, trabajadoresEntrega, despacharSolicitud, cancelarSaldoSolicitud,

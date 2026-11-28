@@ -33,12 +33,13 @@ export const TITULO_ESTADO = {
 }
 
 const TRANSICIONES = {
+  iniciar: { desde: ['PLANIFICACION'], hacia: 'EN_EJECUCION' },
   congelar: { desde: ['EN_EJECUCION'], hacia: 'PAUSADO' },
   reanudar: { desde: ['PAUSADO'], hacia: 'EN_EJECUCION' },
   finalizar: { desde: ['EN_EJECUCION', 'PAUSADO'], hacia: 'FINALIZADO' },
 }
 
-const ACCIONES = { congelar: 'CONGELAR', reanudar: 'REANUDAR', finalizar: 'FINALIZAR' }
+const ACCIONES = { iniciar: 'INICIAR', congelar: 'CONGELAR', reanudar: 'REANUDAR', finalizar: 'FINALIZAR' }
 
 /** true si el proyecto admite operaciones nuevas. */
 export function esOperable(estado) {
@@ -153,6 +154,7 @@ export async function cambiarEstadoProyecto(proyectoId, accion, { motivo, confir
   return { proyecto: actualizado, motivo: motivoLimpio, cierre }
 }
 
+export const iniciarProyecto = (id, datos, ctx) => cambiarEstadoProyecto(id, 'iniciar', datos, ctx)
 export const congelarProyecto = (id, datos, ctx) => cambiarEstadoProyecto(id, 'congelar', datos, ctx)
 export const reanudarProyecto = (id, datos, ctx) => cambiarEstadoProyecto(id, 'reanudar', datos, ctx)
 export const finalizarProyecto = (id, datos, ctx) => cambiarEstadoProyecto(id, 'finalizar', datos, ctx)

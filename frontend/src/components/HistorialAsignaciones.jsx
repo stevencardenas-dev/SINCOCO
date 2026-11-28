@@ -59,15 +59,10 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
       const res = await historialAsignacionesApi.documento(trabajador.id, {
         incluir_inactivos: incluirInactivos,
       })
-      const nombre =
-        /filename="([^"]+)"/.exec(res.headers?.['content-disposition'] ?? '')?.[1] ??
-        'historial-asignaciones.html'
+      // HU-06: el documento abre el diálogo de impresión para guardarlo como PDF.
       const url = URL.createObjectURL(res.data)
-      const enlace = document.createElement('a')
-      enlace.href = url
-      enlace.download = nombre
-      enlace.click()
-      URL.revokeObjectURL(url)
+      window.open(url, '_blank')
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
     } catch {
       setError('No se pudo generar el documento del historial.')
     }
@@ -87,7 +82,7 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
             Incluir proyectos dados de baja
           </Interruptor>
           <button type="button" className="btn-ghost" onClick={descargar} disabled={cargando || !datos}>
-            Descargar documento
+            PDF / imprimir
           </button>
         </div>
 
@@ -106,7 +101,7 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
         )}
 
         {!cargando && asignaciones.length === 0 && !error && (
-          <p className="rounded-xl border border-slate-200 px-4 py-10 text-center text-sm text-slate-500">
+          <p className="estado-vacio-caja">
             {incluirInactivos
               ? 'El trabajador no tiene asignaciones registradas.'
               : 'Sin asignaciones activas ni históricas. Active el interruptor para incluir proyectos dados de baja.'}
@@ -116,7 +111,7 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
         {asignaciones.length > 0 && (
           <div className="overflow-x-auto rounded-xl ring-1 ring-slate-200">
             <table className="min-w-[720px] w-full text-left text-sm">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+              <thead className="tabla-cabecera">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Proyecto</th>
                   <th className="px-3 py-2 font-semibold">Actividad</th>
@@ -133,7 +128,7 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
                     <td className="px-3 py-2 font-medium text-slate-800">
                       {a.proyecto_nombre}
                       {a.proyecto_activo === 0 && (
-                        <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-500">
+                        <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-500">
                           Dado de baja
                         </span>
                       )}

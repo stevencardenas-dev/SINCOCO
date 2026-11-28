@@ -7,7 +7,6 @@ import Login from './pages/Login.jsx'
 // Carga diferida por ruta: recharts (dashboard) no pesa en el chunk inicial
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'))
 const Proyectos = lazy(() => import('./pages/Proyectos.jsx'))
-const ModulePlaceholder = lazy(() => import('./pages/ModulePlaceholder.jsx'))
 const Usuarios = lazy(() => import('./pages/Usuarios.jsx'))
 const RolesPermisos = lazy(() => import('./pages/RolesPermisos.jsx'))
 const Catalogo = lazy(() => import('./pages/Catalogo.jsx'))
@@ -48,7 +47,6 @@ function RutaPorPermiso({ permisos, children }) {
 
 const ADMIN = 'ADMINISTRADOR'
 const GERENTE = 'GERENTE'
-const MAESTRO = 'MAESTRO_OBRA'
 const BODEGA = 'ENCARGADO_BODEGA'
 
 const Spinner = () => (
@@ -74,18 +72,18 @@ export default function App() {
           <Route
             path="proyectos"
             element={
-              <RutaPorRol roles={[ADMIN, GERENTE, MAESTRO]}>
+              <RutaPorPermiso permisos={['proyectos.listar']}>
                 <Proyectos />
-              </RutaPorRol>
+              </RutaPorPermiso>
             }
           />
           {/* RF03–RF04 · HU-03 */}
           <Route
             path="proyectos/:id"
             element={
-              <RutaPorRol roles={[ADMIN, GERENTE, MAESTRO]}>
+              <RutaPorPermiso permisos={['proyectos.listar']}>
                 <PlanProyecto />
-              </RutaPorRol>
+              </RutaPorPermiso>
             }
           />
           {/* RF06–RF07 · HU-04 */}
@@ -129,9 +127,9 @@ export default function App() {
           <Route
             path="costos"
             element={
-              <RutaPorRol roles={[ADMIN, GERENTE]}>
+              <RutaPorPermiso permisos={['costos.listar']}>
                 <Costos />
-              </RutaPorRol>
+              </RutaPorPermiso>
             }
           />
           {/* Inventario de herramientas */}
@@ -171,16 +169,14 @@ export default function App() {
               </RutaPorPermiso>
             }
           />
-          {/* Consolidación de costos */}
-          <Route path="costos" element={<RutaPorRol roles={[ADMIN, GERENTE]}><ModulePlaceholder title="Consolidación de costos" descripcion="Consolidación de costos de materiales y servicios externos por proyecto para el análisis gerencial." /></RutaPorRol>} />
           {/* Reportes */}
-          <Route path="reportes" element={<RutaPorRol roles={[ADMIN, GERENTE]}><Reportes /></RutaPorRol>} />
+          <Route path="reportes" element={<RutaPorPermiso permisos={['reportes.generar']}><Reportes /></RutaPorPermiso>} />
           {/* RF18 · HU-17: bitácora de trazabilidad (solo el administrador) */}
-          <Route path="auditoria" element={<RutaPorRol roles={[ADMIN]}><Auditoria /></RutaPorRol>} />
+          <Route path="auditoria" element={<RutaPorPermiso permisos={['auditoria.listar']}><Auditoria /></RutaPorPermiso>} />
           {/* RF1 */}
-          <Route path="usuarios" element={<RutaPorRol roles={[ADMIN]}><Usuarios /></RutaPorRol>} />
-          {/* RF1 · monitoreo de la matriz roles_permisos (solo el administrador) */}
-          <Route path="roles" element={<RutaPorRol roles={[ADMIN]}><RolesPermisos /></RutaPorRol>} />
+          <Route path="usuarios" element={<RutaPorPermiso permisos={['usuarios.listar']}><Usuarios /></RutaPorPermiso>} />
+          {/* RF1 · monitoreo de la matriz roles_permisos */}
+          <Route path="roles" element={<RutaPorPermiso permisos={['roles.gestionar']}><RolesPermisos /></RutaPorPermiso>} />
           {/* RF01 · RF06: cargos, especialidades y clientes. La matriz de Roles y
               permisos decide quién ve el módulo (`catalogos.listar`), igual que el menú. */}
           <Route

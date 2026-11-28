@@ -1,3 +1,4 @@
+import ConfirmarEliminar from './ConfirmarEliminar.jsx'
 import { useEffect, useState } from 'react'
 import { evidenciasApi, archivoABase64 } from '../services/evidencias'
 import { mensajeError } from '../lib/errores'
@@ -23,6 +24,7 @@ export default function EvidenciasAvance({ actividadId, onCambio }) {
   const [evidencias, setEvidencias] = useState(null)
   const [categoria, setCategoria] = useState('FOTO')
   const [subiendo, setSubiendo] = useState(false)
+  const [porEliminar, setPorEliminar] = useState(null)
   const [error, setError] = useState('')
 
   const cargar = () => {
@@ -70,7 +72,6 @@ export default function EvidenciasAvance({ actividadId, onCambio }) {
   }
 
   const eliminar = async (evidencia) => {
-    if (!window.confirm(`¿Eliminar ${evidencia.nombre_archivo}?`)) return
     try {
       await evidenciasApi.eliminar(evidencia.id)
       cargar()
@@ -130,13 +131,21 @@ export default function EvidenciasAvance({ actividadId, onCambio }) {
                   {e.categoria ?? 'FOTO'} · {peso(e.tamano_bytes)} · {e.subido_por} · {fmtFechaHora(e.subido_en)}
                 </p>
               </div>
-              <button type="button" className="btn-accion btn-accion-peligro" onClick={() => eliminar(e)}>
+              <button type="button" className="btn-accion btn-accion-peligro" onClick={() => setPorEliminar(e)}>
                 Eliminar
               </button>
             </li>
           ))}
         </ul>
       )}
+      <ConfirmarEliminar
+        nombre={porEliminar?.nombre_archivo}
+        onCancelar={() => setPorEliminar(null)}
+        onConfirmar={() => {
+          setPorEliminar(null)
+          eliminar(porEliminar)
+        }}
+      />
     </section>
   )
 }

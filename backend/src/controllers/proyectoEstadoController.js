@@ -1,4 +1,4 @@
-import { congelarProyecto, reanudarProyecto, finalizarProyecto } from '../services/proyectoEstadoService.js'
+import { iniciarProyecto, congelarProyecto, reanudarProyecto, finalizarProyecto } from '../services/proyectoEstadoService.js'
 import { asyncHandler, contexto } from '../utils/http.js'
 
 /**
@@ -17,7 +17,12 @@ const cuerpo = (req) => ({
   confirmar: req.body?.confirmar === true || req.body?.confirmar === 'si',
 })
 
-export const congelar = asyncHandler(async (req, res) => {
+export const iniciar = asyncHandler(async (req, res) => {
+  const r = await iniciarProyecto(req.params.id, cuerpo(req), contexto(req))
+  return res.json({ message: 'Proyecto iniciado', ...r })
+})
+
+export const congelar =asyncHandler(async (req, res) => {
   const r = await congelarProyecto(req.params.id, cuerpo(req), contexto(req))
   return res.json({ message: 'Proyecto congelado', ...r })
 })

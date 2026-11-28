@@ -98,7 +98,7 @@ export default function Topbar({ onMenuClick }) {
               </div>
               <div className="hidden leading-tight sm:block">
                 <p className="text-sm font-semibold text-slate-800">{user?.username ?? 'Usuario'}</p>
-                <p className="text-[11px] text-slate-500">{ROLE_LABELS[user?.rol] ?? user?.rol ?? 'Usuario'}</p>
+                <p className="text-xs text-slate-500">{ROLE_LABELS[user?.rol] ?? user?.rol ?? 'Usuario'}</p>
               </div>
             </Link>
             <button

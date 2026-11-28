@@ -137,6 +137,7 @@ ${filas}
     </tbody>
   </table>
   <footer>SINCOCO · historial de asignaciones del trabajador · proyecto AYD.</footer>
+  <script>addEventListener('load', () => print())</script>
 </body>
 </html>
 `

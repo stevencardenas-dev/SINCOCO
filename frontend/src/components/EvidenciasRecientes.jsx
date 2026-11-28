@@ -22,7 +22,7 @@ export default function EvidenciasRecientes() {
   return (
     <section className="card p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="section-title mb-0">Evidencias recientes</h2>
+        <h2 className="titulo-seccion">Evidencias recientes</h2>
         <span className="text-xs text-slate-500">Fotos y documentos de avance</span>
       </div>
 

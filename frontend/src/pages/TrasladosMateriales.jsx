@@ -1,5 +1,6 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useState } from 'react'
-import { ArrowPathIcon, PlusIcon } from '@heroicons/react/24/outline'
+import { PlusIcon } from '@heroicons/react/24/outline'
 import { TablaFicha } from '../components/Ficha.jsx'
 import BotonActualizar from '../components/BotonActualizar.jsx'
 import AlertaFormulario from '../components/AlertaFormulario.jsx'
@@ -142,7 +143,7 @@ export default function TrasladosMateriales({ pestanas }) {
       <section className="card overflow-hidden">
         {traslados.datos === null ? (
           <p className="flex items-center gap-3 px-5 py-6 text-sm text-slate-500">
-            <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando…
+            <IconoCargando /> Cargando…
           </p>
         ) : filtradas.length === 0 ? (
           <p className="px-5 py-6 text-sm text-slate-500">{traslados.datos.length === 0 ? 'Aún no hay traslados registrados.' : 'Ningún traslado coincide con los filtros.'}</p>

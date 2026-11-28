@@ -1,3 +1,5 @@
+import IconoCargando from './IconoCargando.jsx'
+import { COLOR } from '../lib/coloresGrafico.js'
 import { useEffect, useState } from 'react'
 import { ArrowPathIcon, ChartBarIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import {
@@ -27,10 +29,10 @@ import { fmtCOP, fmtFechaHora } from '../lib/format.js'
  */
 
 const SEMAFORO = {
-  NORMAL: { label: 'Normal', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', color: '#34d399' },
-  ADVERTENCIA: { label: 'Advertencia', cls: 'bg-amber-50 text-amber-800 ring-amber-200', color: '#fbbf24' },
-  CRITICA: { label: 'Crítica', cls: 'bg-rose-50 text-rose-700 ring-rose-200', color: '#f87171' },
-  SIN_DATOS: { label: 'Sin datos', cls: 'bg-slate-100 text-slate-500 ring-slate-200', color: '#cbd5e1' },
+  NORMAL: { label: 'Normal', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', color: COLOR.exito },
+  ADVERTENCIA: { label: 'Advertencia', cls: 'bg-amber-50 text-amber-800 ring-amber-200', color: COLOR.advertencia },
+  CRITICA: { label: 'Crítica', cls: 'bg-rose-50 text-rose-700 ring-rose-200', color: COLOR.error },
+  SIN_DATOS: { label: 'Sin datos', cls: 'bg-slate-100 text-slate-500 ring-slate-200', color: COLOR.vacio },
 }
 
 const ESTADOS = [
@@ -72,7 +74,7 @@ export default function DesviacionesPresupuesto({ estado = '' }) {
         <div>
           <div className="flex items-center gap-2">
             <ChartBarIcon className="h-5 w-5 text-brand-600" />
-            <h3 className="text-base font-bold text-slate-900">Desviación presupuestal</h3>
+            <h3 className="titulo-seccion">Desviación presupuestal</h3>
           </div>
           <p className="mt-0.5 text-xs text-slate-500">
             (Costo real − presupuesto inicial) / presupuesto inicial × 100, sobre el último corte de
@@ -115,7 +117,7 @@ export default function DesviacionesPresupuesto({ estado = '' }) {
               <option key={e.etiqueta} value={e.valor}>{e.etiqueta}</option>
             ))}
           </select>
-          <p className="mt-1 text-[11px] text-slate-400">Se toma de los filtros de arriba.</p>
+          <p className="mt-1 text-xs text-slate-400">Se toma de los filtros de arriba.</p>
         </div>
         <div>
           <label htmlFor="des-advertencia" className="label">Umbral de advertencia (%)</label>
@@ -151,7 +153,7 @@ export default function DesviacionesPresupuesto({ estado = '' }) {
 
       {!datos && !desviaciones.error && (
         <div className="flex items-center gap-3 rounded-xl border border-dashed border-slate-200 px-4 py-10 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando desviaciones…
+          <IconoCargando /> Cargando desviaciones…
         </div>
       )}
 
@@ -190,30 +192,30 @@ export default function DesviacionesPresupuesto({ estado = '' }) {
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={conDatos} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={COLOR.rejilla} vertical={false} />
                   <XAxis
                     dataKey="codigo"
-                    tick={{ fontSize: 12, fill: '#64748b' }}
+                    tick={{ fontSize: 12, fill: COLOR.texto }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <YAxis
                     unit="%"
-                    tick={{ fontSize: 12, fill: '#64748b' }}
+                    tick={{ fontSize: 12, fill: COLOR.texto }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
-                    contentStyle={{ borderRadius: 12, border: '1px solid #e2e8f0', fontSize: 13 }}
-                    cursor={{ fill: '#fefce8' }}
+                    contentStyle={{ borderRadius: 12, border: `1px solid ${COLOR.rejilla}`, fontSize: 13 }}
+                    cursor={{ fill: COLOR.resaltado }}
                     formatter={(v, _n, item) => [`${v}%`, item.payload.nombre]}
                   />
-                  <ReferenceLine y={0} stroke="#94a3b8" />
-                  <ReferenceLine y={Number(umbralAdvertencia)} stroke="#fbbf24" strokeDasharray="4 4" />
-                  <ReferenceLine y={Number(umbralCritico)} stroke="#f87171" strokeDasharray="4 4" />
+                  <ReferenceLine y={0} stroke={COLOR.neutro} />
+                  <ReferenceLine y={Number(umbralAdvertencia)} stroke={COLOR.advertencia} strokeDasharray="4 4" />
+                  <ReferenceLine y={Number(umbralCritico)} stroke={COLOR.error} strokeDasharray="4 4" />
                   <Bar dataKey="desviacion_porcentaje" radius={[4, 4, 0, 0]} barSize={34}>
                     {conDatos.map((p) => (
-                      <Cell key={p.id} fill={SEMAFORO[p.semaforo]?.color ?? '#94a3b8'} />
+                      <Cell key={p.id} fill={SEMAFORO[p.semaforo]?.color ?? COLOR.neutro} />
                     ))}
                   </Bar>
                 </BarChart>
@@ -223,7 +225,7 @@ export default function DesviacionesPresupuesto({ estado = '' }) {
 
           <div className="overflow-x-auto">
             <table className="w-full min-w-[880px] text-left text-sm">
-              <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500">
+              <thead className="tabla-cabecera">
                 <tr>
                   <th className="px-3 py-2 font-semibold">Proyecto</th>
                   <th className="px-3 py-2 text-right font-semibold">Materiales</th>

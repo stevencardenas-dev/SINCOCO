@@ -1,6 +1,7 @@
 import * as repo from '../repositories/evidenciaAvanceRepository.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { AppError } from '../utils/AppError.js'
+import { coincideFirma } from '../utils/firmaArchivo.js'
 
 /**
  * HU-22 · evidencias de avance.
@@ -62,13 +63,18 @@ export async function subirEvidencia(actividadId, body = {}, ctx = {}) {
   if (!crudo || !/^[A-Za-z0-9+/=\r\n]+$/.test(crudo)) {
     throw new AppError('El archivo llegó vacío o dañado', 400, 'contenido')
   }
-  const tamano = Buffer.from(crudo, 'base64').length
+  const bytes = Buffer.from(crudo, 'base64')
+  const tamano = bytes.length
   if (tamano > PESO_MAXIMO) {
     throw new AppError(
       `El archivo supera el máximo de ${PESO_MAXIMO / (1024 * 1024)} MB`,
       400,
       'contenido',
     )
+  }
+  // Se sirve en línea en el navegador: el contenido tiene que ser del formato declarado.
+  if (!coincideFirma(bytes, tipo)) {
+    throw new AppError('El contenido del archivo no corresponde a su formato', 400, 'contenido')
   }
 
   const seguimiento = await repo.ultimoSeguimiento(id)
@@ -130,7 +136,7 @@ export async function eliminarEvidencia(evidenciaId, ctx = {}) {
   const id = Number(evidenciaId)
   const fila = await repo.obtener(id)
   if (!fila) throw new AppError('La evidencia no existe', 404)
-  await repo.eliminar(id)
+  await repo.eliminar(id, ctx.usuarioId)
   await bitacora({
     usuarioId: ctx.usuarioId,
     accion: 'ELIMINAR',

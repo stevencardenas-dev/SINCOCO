@@ -7,7 +7,7 @@ import { Proveedor } from '../entities/Proveedor.js'
 
 const CAMPOS = `id, documento_identificacion, razon_social, nombre_contacto,
                 telefono, email, direccion, estado, activo, fecha_baja,
-                (SELECT COUNT(*) FROM proveedor_documentos d WHERE d.proveedor_id = proveedores.id) AS documentos,
+                (SELECT COUNT(*) FROM proveedor_documentos d WHERE d.proveedor_id = proveedores.id AND d.activo = 1) AS documentos,
                 -- HU-41: desempeño histórico del proveedor (promedios por criterio).
                 (SELECT ROUND(AVG(c.puntualidad), 2) FROM calificaciones_proveedor c
                   WHERE c.proveedor_id = proveedores.id) AS puntualidad_promedio,
@@ -118,7 +118,7 @@ const CAMPOS_DOC = 'id, proveedor_id, tipo, nombre_archivo, tipo_mime, tamano, c
 
 export async function listarDocumentos(proveedorId) {
   const [rows] = await pool.query(
-    `SELECT ${CAMPOS_DOC} FROM proveedor_documentos WHERE proveedor_id = ? ORDER BY creado_en DESC, id DESC`,
+    `SELECT ${CAMPOS_DOC} FROM proveedor_documentos WHERE proveedor_id = ? AND activo = 1 ORDER BY creado_en DESC, id DESC`,
     [proveedorId],
   )
   return rows
@@ -127,7 +127,7 @@ export async function listarDocumentos(proveedorId) {
 export async function findDocumento(proveedorId, documentoId, conContenido = false) {
   const [rows] = await pool.query(
     `SELECT ${CAMPOS_DOC}${conContenido ? ', contenido' : ''}
-       FROM proveedor_documentos WHERE id = ? AND proveedor_id = ? LIMIT 1`,
+       FROM proveedor_documentos WHERE id = ? AND proveedor_id = ? AND activo = 1 LIMIT 1`,
     [documentoId, proveedorId],
   )
   return rows[0] || null
@@ -143,10 +143,12 @@ export async function crearDocumento(doc) {
   return result.insertId
 }
 
-export async function eliminarDocumento(proveedorId, documentoId) {
+/** HU-18: baja lógica; la fila se conserva con la fecha y el usuario de la baja. */
+export async function eliminarDocumento(proveedorId, documentoId, usuarioId = null) {
   const [result] = await pool.query(
-    'DELETE FROM proveedor_documentos WHERE id = ? AND proveedor_id = ?',
-    [documentoId, proveedorId],
+    `UPDATE proveedor_documentos SET activo = 0, fecha_baja = NOW(), baja_por_usuario_id = ?
+      WHERE id = ? AND proveedor_id = ? AND activo = 1`,
+    [usuarioId, documentoId, proveedorId],
   )
   return result.affectedRows
 }

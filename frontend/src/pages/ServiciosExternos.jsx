@@ -1,5 +1,6 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useState } from 'react'
-import { ArrowPathIcon, CheckIcon, PlusIcon, TruckIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { CheckIcon, PlusIcon, TruckIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import Modal from '../components/Modal.jsx'
 import ModalFormulario from '../components/ModalFormulario.jsx'
 import { TablaFicha } from '../components/Ficha.jsx'
@@ -421,7 +422,7 @@ export default function ServiciosExternos({ pestanas }) {
 
       {servicios === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando servicios…
+          <IconoCargando /> Cargando servicios…
         </div>
       )}
 

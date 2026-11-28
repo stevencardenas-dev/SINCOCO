@@ -117,3 +117,14 @@ export async function consolidarTodos(ctx = {}) {
   }
   return { consolidados: resultados.length, resultados }
 }
+
+const CADA_DIA = 24 * 60 * 60 * 1000
+
+/** HU-15 · criterio 3: corte diario de costos de todos los proyectos vigentes. */
+export function programarConsolidacionDiaria() {
+  const consolidar = () =>
+    consolidarTodos()
+      .then((r) => console.log(`Consolidación programada: ${r.consolidados} proyectos`))
+      .catch((err) => console.error('consolidación programada de costos:', err.message))
+  return setInterval(consolidar, CADA_DIA).unref()
+}

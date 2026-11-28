@@ -1,3 +1,4 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
@@ -211,7 +212,7 @@ export default function Catalogo() {
 
       {datos === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando catálogo…
+          <IconoCargando /> Cargando catálogo…
         </div>
       )}
 
@@ -511,7 +512,7 @@ export default function Catalogo() {
               ['Dirección', verCliente.direccion],
             ].map(([k, v]) => (
               <div key={k}>
-                <dt className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{k}</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wider text-slate-400">{k}</dt>
                 <dd className="mt-0.5 break-words text-base font-medium text-slate-800">{v ?? '—'}</dd>
               </div>
             ))}

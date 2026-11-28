@@ -24,7 +24,7 @@ export function BotonQuitar({ onClick, etiqueta = 'Quitar', disabled = false, cl
       disabled={disabled}
       aria-label={etiqueta}
       title={etiqueta}
-      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 disabled:cursor-not-allowed disabled:opacity-40 ${className}`}
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-600 transition hover:bg-red-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
       <XMarkIcon className="h-4 w-4" />
     </button>

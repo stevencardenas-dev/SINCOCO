@@ -24,7 +24,6 @@ import { AppError } from '../utils/AppError.js'
  */
 
 export const PERMISO_ACCESO_TOTAL = 'proyectos.acceso_total'
-export const PERMISO_GESTIONAR_ACCESO = 'proyectos.gestionar_acceso'
 
 export const ESTADOS_ASIGNACION = ['ACTIVO', 'FINALIZADO', 'REASIGNADO', 'CANCELADO']
 
@@ -305,9 +304,4 @@ export async function actualizarAsignacion(id, cambios = {}, ctx = {}) {
   })
 
   return asignacionRepository.findById(id)
-}
-
-/** Permiso puntual para la interfaz: ¿este usuario administra los accesos? */
-export async function puedeGestionarAcceso(rol) {
-  return rolTienePermiso(rol, PERMISO_GESTIONAR_ACCESO)
 }

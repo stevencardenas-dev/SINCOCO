@@ -37,6 +37,7 @@ import trasladosMaterialesRoutes from './routes/trasladosMateriales.js'
 import { errorHandler } from './middleware/errorHandler.js'
 import { rutasSeguras } from './middleware/rutasSeguras.js'
 import { programarCierreAutomatico } from './services/cierreAsignacionesService.js'
+import { programarConsolidacionDiaria } from './services/consolidacionCostoService.js'
 
 // Red de seguridad del proceso: si algo se escapa fuera de una ruta (una
 // promesa rechazada al leer la base, por ejemplo), queda en el log en vez de
@@ -51,9 +52,18 @@ const app = express()
 // req.ip sea el cliente real (X-Forwarded-For) y no la IP del edge de CloudFront.
 // Es seguro porque nginx solo acepta peticiones que traen X-Origin-Verify.
 app.set('trust proxy', 2)
-app.use(cors())
+// El frontend se sirve en el mismo origen (nginx en producción, proxy de Vite en
+// desarrollo): CORS solo se abre a los orígenes listados en CORS_ORIGIN.
+app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : false }))
+// El navegador respeta el Content-Type declarado y no adivina otro (archivos servidos en línea).
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff')
+  next()
+})
 // Las incidencias aceptan una foto en base64: su propio límite, antes del global.
 app.use('/api/incidencias', express.json({ limit: '3mb' }))
+// HU-22: evidencias de hasta 3 MB en base64 (+33 %); nginx admite 5 MB.
+app.use('/api/evidencias', express.json({ limit: '4.5mb' }))
 app.use(express.json())
 
 // `rutasSeguras` envuelve los controladores para que un AppError lanzado dentro
@@ -103,8 +113,15 @@ app.use((req, res) => {
 
 app.use(errorHandler)
 
+// Sin secreto los tokens no se pueden firmar: mejor no arrancar que fallar en cada login.
+if (!process.env.JWT_SECRET) {
+  console.error('Falta JWT_SECRET en el entorno (.env); el servidor no arranca.')
+  process.exit(1)
+}
+
 const port = process.env.PORT || 3000
 app.listen(port, () => {
   console.log(`SINCOCO backend en http://localhost:${port}`)
   programarCierreAutomatico()
+  programarConsolidacionDiaria()
 })

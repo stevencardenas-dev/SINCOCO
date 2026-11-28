@@ -1,7 +1,7 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import {
-  ArrowPathIcon,
   ArrowLeftIcon,
   ArrowUturnLeftIcon,
   CalendarDaysIcon,
@@ -155,10 +155,10 @@ function TarjetaTrabajador({ t, onAbrir }) {
       <Avatar nombre={nombre} semilla={String(t.id)} className="h-14 w-14 text-lg" />
       <div className="min-w-0 max-w-full">
         <p className="truncate text-xs font-semibold text-slate-800">{nombre}</p>
-        <p className="truncate text-[11px] text-slate-500">{t.cargo}</p>
+        <p className="truncate text-xs text-slate-500">{t.cargo}</p>
       </div>
       <span
-        className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+        className={`inline-flex rounded-full px-2 py-0.5 text-2xs font-semibold ${
           t.activo ? dispClase : 'bg-slate-100 text-slate-500'
         }`}
       >
@@ -261,8 +261,9 @@ export default function Personal() {
     if (t) setVerFicha(t)
   }, [personal])
   useEffect(() => {
-    catalogosApi.cargos.listar().then(setCargos).catch(() => {})
-    catalogosApi.especialidades.listar().then(setEspecialidades).catch(() => {})
+    const fallo = () => setError('No se pudieron cargar los cargos o especialidades. Recargue la página.')
+    catalogosApi.cargos.listar().then(setCargos).catch(fallo)
+    catalogosApi.especialidades.listar().then(setEspecialidades).catch(fallo)
   }, [])
 
   // Vacaciones o licencia con asignaciones vigentes: se espera la confirmación del usuario.
@@ -974,7 +975,7 @@ export default function Personal() {
 
       {personal === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando personal…
+          <IconoCargando /> Cargando personal…
         </div>
       )}
 

@@ -41,7 +41,7 @@ export default function CampoEsfuerzo({ id, value, onChange, disabled = false, c
             disabled={disabled}
             onClick={() => onChange(o.value)}
             title={`${o.label} · peso ${o.peso}`}
-            className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2 text-[11px] font-semibold leading-tight transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-60 ${
+            className={`flex flex-col items-center gap-1.5 rounded-xl border px-1 py-2 text-xs font-semibold leading-tight transition focus:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 disabled:opacity-60 ${
               elegido ? NIVELES[o.value].activo : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
             }`}
           >

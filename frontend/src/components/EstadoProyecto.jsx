@@ -10,12 +10,14 @@ import { proyectosApi } from '../services/proyectos'
  * confirmación explícita y aquí se muestra la casilla.
  */
 const TITULO = {
+  iniciar: 'Iniciar ejecución',
   congelar: 'Congelar proyecto',
   reanudar: 'Reanudar proyecto',
   finalizar: 'Finalizar proyecto',
 }
 
 const AYUDA = {
+  iniciar: 'El proyecto pasa de planificación a ejecución.',
   congelar:
     'Mientras esté congelado no se podrán crear asignaciones, solicitudes, salidas, préstamos, servicios ni consumos.',
   reanudar: 'El proyecto vuelve a admitir operaciones nuevas.',
@@ -26,6 +28,7 @@ const AYUDA = {
 export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
   const acciones = useMemo(() => {
     if (!proyecto) return []
+    if (proyecto.estado === 'PLANIFICACION') return ['iniciar']
     if (proyecto.estado === 'EN_EJECUCION') return ['congelar', 'finalizar']
     if (proyecto.estado === 'PAUSADO') return ['reanudar', 'finalizar']
     return []
@@ -66,7 +69,9 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
     try {
       await proyectosApi[accion](proyecto.id, { motivo, confirmar })
       onCambiado?.(
-        accion === 'congelar'
+        accion === 'iniciar'
+          ? `${proyecto.nombre}: proyecto en ejecución.`
+          : accion === 'congelar'
           ? `${proyecto.nombre}: proyecto congelado.`
           : accion === 'reanudar'
             ? `${proyecto.nombre}: proyecto reanudado.`

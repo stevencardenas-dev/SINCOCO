@@ -6,13 +6,13 @@ import { resumen, ultima, consolidar, desviaciones } from '../controllers/consol
 const router = Router()
 router.use(requireAuth)
 
-// HU-15: gerente y administrador consultan los costos; consolidar es una acción
-// de gestión del proyecto. El alcance por proyecto lo sigue resolviendo la
-// matriz de permisos, igual que en el módulo de proyectos.
-router.get('/', requirePermiso('proyectos.listar'), resumen)
+// HU-15: gerente y administrador consultan y consolidan los costos con permisos
+// propios (`proyectos.listar` también lo tiene el maestro para sus selectores).
+// El alcance por proyecto lo sigue resolviendo el servicio.
+router.get('/', requirePermiso('costos.listar'), resumen)
 // HU-39: desviación porcentual con desglose y semáforo (antes de '/proyectos/:id').
-router.get('/desviaciones', requirePermiso('proyectos.listar'), desviaciones)
-router.get('/proyectos/:id', requirePermiso('proyectos.listar'), ultima)
-router.post('/proyectos/:id', requirePermiso('proyectos.editar'), consolidar)
+router.get('/desviaciones', requirePermiso('costos.listar'), desviaciones)
+router.get('/proyectos/:id', requirePermiso('costos.listar'), ultima)
+router.post('/proyectos/:id', requirePermiso('costos.consolidar'), consolidar)
 
 export default router

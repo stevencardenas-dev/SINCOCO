@@ -1,8 +1,8 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import EstadoProyecto from '../components/EstadoProyecto.jsx'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
-  ArrowPathIcon,
   BanknotesIcon,
   BuildingOffice2Icon,
   CalendarDaysIcon,
@@ -97,7 +97,7 @@ function TarjetaProyecto({ p, onAbrir, enlaceResponsable, enlaceCliente }) {
       className={`card flex cursor-pointer flex-col gap-2.5 border-t-4 bg-gradient-to-b ${tono.fondo} via-white via-45% to-white p-3.5 shadow-md transition hover:-translate-y-1 hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-400 ${tono.borde} ${p.activo ? '' : 'opacity-60'}`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-bold tracking-wide text-slate-400">{p.codigo}</span>
+        <span className="text-xs font-bold tracking-wide text-slate-400">{p.codigo}</span>
         {p.activo ? (
           <span className={`badge ring-1 ${est.cls}`}>{est.label}</span>
         ) : (
@@ -833,7 +833,7 @@ export default function Proyectos() {
 
       {proyectos === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando proyectos…
+          <IconoCargando /> Cargando proyectos…
         </div>
       )}
 
@@ -967,7 +967,7 @@ export default function Proyectos() {
                           <PencilSquareIcon className="h-4 w-4" /> Editar
                         </button>
                       )}
-                      {!!p.activo && puedeEditar && ['EN_EJECUCION', 'PAUSADO'].includes(p.estado) && (
+                      {!!p.activo && puedeEditar && ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO'].includes(p.estado) && (
                         <button
                           className="btn-accion btn-accion-estado"
                           onClick={() => setEstadoModal(p)}

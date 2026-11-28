@@ -1,5 +1,6 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useState } from 'react'
-import { ArrowPathIcon, CheckIcon, ClipboardDocumentListIcon, DocumentTextIcon, NoSymbolIcon, PlusIcon, TrashIcon, TruckIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { CheckIcon, ClipboardDocumentListIcon, DocumentTextIcon, NoSymbolIcon, PlusIcon, TrashIcon, TruckIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader.jsx'
 import BotonActualizar from '../components/BotonActualizar.jsx'
@@ -200,7 +201,7 @@ export default function SolicitudesMateriales({ pestanas }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="text-[11px] uppercase tracking-wide text-slate-400">
+            <tr className="tabla-cabecera">
               <th className="py-2 pr-3 font-medium">Material</th>
               <th className="px-3 py-2 text-right font-medium">Solicitado</th>
               <th className="px-3 py-2 text-right font-medium">Aprobado</th>
@@ -460,7 +461,7 @@ export default function SolicitudesMateriales({ pestanas }) {
       <section className="space-y-3">
         {solicitudes.datos === null ? (
           <p className="card flex items-center gap-3 px-5 py-6 text-sm text-slate-500">
-            <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando…
+            <IconoCargando /> Cargando…
           </p>
         ) : filtradas.length === 0 ? (
           <p className="card px-5 py-6 text-sm text-slate-500">{solicitudes.datos.length === 0 ? 'No hay solicitudes de materiales.' : 'Ninguna solicitud coincide con los filtros.'}</p>
@@ -569,7 +570,7 @@ export default function SolicitudesMateriales({ pestanas }) {
             </div>
             <div className="mt-4 overflow-hidden rounded-xl border border-slate-200">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-400">
+                <thead className="tabla-cabecera">
                   <tr>
                     <th className="px-3 py-2 font-medium">Material</th>
                     <th className="px-3 py-2 text-right font-medium">Por despachar</th>
@@ -592,7 +593,7 @@ export default function SolicitudesMateriales({ pestanas }) {
                         <td className="px-3 py-2 text-right tabular-nums">{d.por_despachar}</td>
                         <td className="px-3 py-2 text-right tabular-nums">
                           {hay === null ? '—' : hay}
-                          {sinStock && <span className="block text-[11px] font-medium text-amber-600">Sin existencia aquí</span>}
+                          {sinStock && <span className="block text-xs font-medium text-amber-600">Sin existencia aquí</span>}
                         </td>
                         <td className="px-3 py-2 text-right">
                           <input aria-label={'Cantidad a despachar de ' + d.material} type="number" min="0" step="0.01" disabled={sinStock}

@@ -38,7 +38,7 @@ export default function MenuAcciones({ items, etiqueta = 'Más acciones', texto 
   }
 
   const clase = (it) =>
-    `flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium disabled:opacity-50 ${
+    `flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-sm font-medium disabled:opacity-60 ${
       it.peligro ? 'text-red-600 hover:bg-red-50' : 'text-slate-700 hover:bg-slate-50'
     }`
 

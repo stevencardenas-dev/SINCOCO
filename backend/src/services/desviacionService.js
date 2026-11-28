@@ -1,6 +1,7 @@
 import * as consolidacionRepository from '../repositories/consolidacionCostoRepository.js'
 import { alcanceDeUsuario } from './accesoService.js'
 import { AppError } from '../utils/AppError.js'
+import { ESTADOS_PROYECTO } from '../utils/estadosProyecto.js'
 
 /**
  * HU-39 · desviación presupuestal en tiempo real.
@@ -15,7 +16,7 @@ import { AppError } from '../utils/AppError.js'
  * con su advertencia.
  */
 
-export const ESTADOS_PROYECTO = ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO', 'FINALIZADO', 'CANCELADO']
+export { ESTADOS_PROYECTO }
 
 export const UMBRALES_POR_DEFECTO = { advertencia: 5, critico: 15 }
 

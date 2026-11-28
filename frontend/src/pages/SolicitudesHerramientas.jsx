@@ -1,5 +1,6 @@
+import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useState } from 'react'
-import { ArrowPathIcon, ClipboardDocumentListIcon, PlusIcon } from '@heroicons/react/24/outline'
+import { ClipboardDocumentListIcon, PlusIcon } from '@heroicons/react/24/outline'
 import BuscadorSelect from '../components/BuscadorSelect.jsx'
 import ModalFormulario from '../components/ModalFormulario.jsx'
 import TablaSolicitudes, { ESTADOS_SOLICITUD as ESTADOS } from '../components/TablaSolicitudes.jsx'
@@ -137,7 +138,7 @@ export default function SolicitudesHerramientas({ pestanas }) {
 
       {datos === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
-          <ArrowPathIcon className="h-5 w-5 animate-spin text-brand-600" /> Cargando solicitudes…
+          <IconoCargando /> Cargando solicitudes…
         </div>
       )}
 

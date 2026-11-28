@@ -63,7 +63,7 @@ const ORDEN_OPCIONES = ['Actividad', 'Responsable', 'Fechas', 'Estado', 'Avance'
 
 // Recordatorio visual del atajo de teclado.
 const Tecla = ({ children }) => (
-  <kbd className="rounded border border-slate-300 bg-slate-50 px-1 font-sans text-[10px] font-bold text-slate-500">{children}</kbd>
+  <kbd className="rounded border border-slate-300 bg-slate-50 px-1 font-sans text-2xs font-bold text-slate-500">{children}</kbd>
 )
 
 export default function CronogramaPlan({
@@ -281,7 +281,7 @@ export default function CronogramaPlan({
             >
               <span className="flex-1">Etapa / actividad</span>
               <button type="button" onClick={() => irAHoy(true)} title="Ir al mes actual (H)" aria-keyshortcuts="H"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold normal-case tracking-normal text-slate-600 hover:border-accent-400 hover:bg-accent-50">
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold normal-case tracking-normal text-slate-600 hover:border-accent-400 hover:bg-accent-50">
                 <CalendarDaysIcon className="h-3.5 w-3.5" /> Hoy
               </button>
             </div>
@@ -292,10 +292,10 @@ export default function CronogramaPlan({
                   <div
                     key={m.d.getTime()}
                     style={{ width: m.ancho }}
-                    className={`shrink-0 border-l border-slate-200 px-2 py-2.5 text-[11px] font-semibold uppercase ${actual ? 'bg-accent-100 text-brand-900' : 'text-slate-500'}`}
+                    className={`shrink-0 border-l border-slate-200 px-2 py-2.5 text-xs font-semibold uppercase ${actual ? 'bg-accent-100 text-brand-900' : 'text-slate-500'}`}
                   >
                     {MESES[m.d.getMonth()]} {m.d.getMonth() === 0 || m.d === rango.meses[0].d ? m.d.getFullYear() : ''}
-                    {actual && <span className="ml-1.5 rounded bg-red-500 px-1 text-[9px] text-white">HOY</span>}
+                    {actual && <span className="ml-1.5 rounded bg-red-500 px-1 text-2xs text-white">HOY</span>}
                   </div>
                 )
               })}
@@ -333,7 +333,7 @@ export default function CronogramaPlan({
                           <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${col.num}`}>{et.orden}</span>
                           <p className="min-w-0 break-words text-sm font-semibold leading-5 text-slate-900" title={et.nombre}>{et.nombre}</p>
                         </div>
-                        <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-slate-600">
+                        <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-600">
                           <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: colorEtapa(i) }} title="Color en el presupuesto" />
                           <span>{acts.length} {acts.length === 1 ? 'actividad' : 'actividades'}</span>
                           <span>· {avance}%</span>
@@ -389,20 +389,20 @@ export default function CronogramaPlan({
                           <div className="min-w-0 flex-1">
                             <button
                               type="button"
-                              className="block w-full break-words text-left text-[13px] font-medium leading-5 text-slate-800"
+                              className="block w-full break-words text-left text-sm font-medium leading-5 text-slate-800"
                               title="Ver acciones de la actividad"
                               onClick={(e) => { e.stopPropagation(); setAbierta(a.id) }}
                             >
                               {a.nombre}
                             </button>
-                            <p className="truncate text-[11px] text-slate-500">{a.responsable_nombre ?? 'Sin responsable'}</p>
+                            <p className="truncate text-xs text-slate-500">{a.responsable_nombre ?? 'Sin responsable'}</p>
                           </div>
                           {grave && <ExclamationTriangleIcon className="h-4 w-4 shrink-0 text-red-600" title="Incidencia grave sin resolver" aria-label="Incidencia grave sin resolver" />}
                         </div>
                         <div className="relative" style={{ ...celda, minHeight: 50 }}>
                           {bar && (
                             <div
-                              className={`absolute top-1/2 flex h-7 -translate-y-1/2 items-center overflow-hidden rounded-lg border border-black/5 px-2 text-[11px] font-bold ${COLOR_BARRA[estado] ?? COLOR_BARRA.PENDIENTE} ${grave ? 'ring-2 ring-red-400' : ''}`}
+                              className={`absolute top-1/2 flex h-7 -translate-y-1/2 items-center overflow-hidden rounded-lg border border-black/5 px-2 text-xs font-bold ${COLOR_BARRA[estado] ?? COLOR_BARRA.PENDIENTE} ${grave ? 'ring-2 ring-red-400' : ''}`}
                               style={{ left: bar.left, width: bar.width }}
                               title={`${a.nombre} · ${fmtFecha(a.fecha_inicio_programada)} — ${fmtFecha(a.fecha_fin_programada)} · ${Number(a.porcentaje_avance)}%`}
                             >
@@ -464,7 +464,7 @@ export default function CronogramaPlan({
                   ['Fin programado', fmtFecha(abiertaActual.fecha_fin_programada)],
                 ].map(([t, v]) => (
                   <div key={t} className="rounded-xl bg-slate-50 p-3">
-                    <dt className="text-[11px] text-slate-500">{t}</dt>
+                    <dt className="text-xs text-slate-500">{t}</dt>
                     <dd className="font-semibold text-slate-800">{v}</dd>
                   </div>
                 ))}
