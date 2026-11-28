@@ -185,10 +185,18 @@ export default function Reportes() {
               <button
                 type="button"
                 className="btn-ghost text-xs"
+                onClick={() => exportar('xls')}
+                disabled={exportando !== ''}
+              >
+                {exportando === 'xls' ? 'Exportando…' : 'Exportar Excel'}
+              </button>
+              <button
+                type="button"
+                className="btn-ghost text-xs"
                 onClick={() => exportar('html')}
                 disabled={exportando !== ''}
               >
-                {exportando === 'html' ? 'Abriendo…' : 'Documento imprimible'}
+                {exportando === 'html' ? 'Abriendo…' : 'PDF / imprimir'}
               </button>
             </div>
           </div>

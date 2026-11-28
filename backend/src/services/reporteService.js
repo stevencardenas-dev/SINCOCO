@@ -110,6 +110,41 @@ export function aCsv(reporte) {
   return lineas.join('\r\n')
 }
 
+/** Escapa texto para HTML/XML: el reporte se abre en una pestaña del mismo origen. */
+const esc = (v) =>
+  String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+/** HU-25: hoja de cálculo SpreadsheetML (Excel la abre sin dependencias extra). */
+export function aExcel(reporte) {
+  const fila = (valores) =>
+    `<Row>${valores
+      .map((v) =>
+        typeof v === 'number'
+          ? `<Cell><Data ss:Type="Number">${v}</Data></Cell>`
+          : `<Cell><Data ss:Type="String">${esc(v)}</Data></Cell>`,
+      )
+      .join('')}</Row>`
+  const filas = [
+    fila([`Reporte: ${reporte.filtros.etiquetaTipo}`]),
+    fila([`Desde: ${reporte.filtros.desde || 'sin límite'} · Hasta: ${reporte.filtros.hasta || 'sin límite'}`]),
+    fila([`Proyecto: ${reporte.filtros.proyecto_id ?? 'todos'}`]),
+    fila([`Generado: ${reporte.generado_en.slice(0, 19).replace('T', ' ')}`]),
+    fila([]),
+    fila(reporte.columnas.map((c) => c.titulo)),
+    ...reporte.filas.map((f) =>
+      fila(reporte.columnas.map((c) => (c.clave === 'monto' ? Number(f[c.clave] ?? 0) : f[c.clave]))),
+    ),
+    fila([]),
+    fila(['Total filas', reporte.totales.filas, 'Monto', Number(reporte.totales.monto ?? 0)]),
+  ]
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+<Worksheet ss:Name="Reporte"><Table>
+${filas.join('\n')}
+</Table></Worksheet></Workbook>`
+}
+
 export function aHtml(reporte) {
   const filtros = [
     `Tipo: ${reporte.filtros.etiquetaTipo}`,
@@ -122,12 +157,12 @@ export function aHtml(reporte) {
     .map(
       (f) =>
         `<tr>${reporte.columnas
-          .map((c) => `<td>${f[c.clave] === '' || f[c.clave] === null ? '—' : String(f[c.clave])}</td>`)
+          .map((c) => `<td>${f[c.clave] === '' || f[c.clave] === null ? '—' : esc(f[c.clave])}</td>`)
           .join('')}</tr>`,
     )
     .join('\n')
   return `<!doctype html>
-<html lang="es"><head><meta charset="utf-8"><title>Reporte ${reporte.filtros.etiquetaTipo}</title>
+<html lang="es"><head><meta charset="utf-8"><title>Reporte ${esc(reporte.filtros.etiquetaTipo)}</title>
 <style>
   body{font-family:system-ui,Arial,sans-serif;margin:24px;color:#0f172a}
   h1{font-size:18px;margin:0 0 4px}
@@ -139,19 +174,23 @@ export function aHtml(reporte) {
   @media print{body{margin:8mm}}
 </style></head>
 <body>
-  <h1>SINCOCO · Reporte de ${reporte.filtros.etiquetaTipo}</h1>
-  <ul>${filtros.map((f) => `<li>${f}</li>`).join('')}</ul>
+  <h1>SINCOCO · Reporte de ${esc(reporte.filtros.etiquetaTipo)}</h1>
+  <ul>${filtros.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
   <table>
-    <thead><tr>${reporte.columnas.map((c) => `<th>${c.titulo}</th>`).join('')}</tr></thead>
+    <thead><tr>${reporte.columnas.map((c) => `<th>${esc(c.titulo)}</th>`).join('')}</tr></thead>
     <tbody>${filas || '<tr><td colspan="6">Sin datos para los filtros elegidos.</td></tr>'}</tbody>
     <tfoot><tr><td colspan="4">Total</td><td>${reporte.totales.filas}</td><td>${reporte.totales.monto}</td></tr></tfoot>
   </table>
+  <script>addEventListener('load', () => print())</script>
 </body></html>`
 }
 
 export async function exportar(filtros, formato = 'csv') {
   const reporte = await generar(filtros)
   const base = `reporte-${reporte.filtros.tipo.toLowerCase()}-${reporte.generado_en.slice(0, 10)}`
+  if (String(formato).toLowerCase() === 'xls') {
+    return { nombre: `${base}.xls`, tipo: 'application/vnd.ms-excel; charset=utf-8', contenido: aExcel(reporte) }
+  }
   if (String(formato).toLowerCase() === 'html') {
     return { nombre: `${base}.html`, tipo: 'text/html; charset=utf-8', contenido: aHtml(reporte) }
   }
