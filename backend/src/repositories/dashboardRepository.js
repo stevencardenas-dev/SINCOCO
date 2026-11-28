@@ -76,24 +76,6 @@ export async function alertasSinAtender() {
   return rows
 }
 
-/** Proyectos vigentes que puede consultar el usuario, para el selector de filtros. */
-export async function proyectosDelAlcance(alcance) {
-  const condiciones = ['p.activo = 1']
-  const params = []
-  if (alcance && !alcance.total) {
-    condiciones.push(`(p.responsable_id = ? OR EXISTS (
-      SELECT 1 FROM asignaciones_personal ap
-       WHERE ap.proyecto_id = p.id AND ap.trabajador_id = ? AND ap.estado = 'ACTIVO'))`)
-    params.push(alcance.trabajadorId ?? 0, alcance.trabajadorId ?? 0)
-  }
-  const [rows] = await pool.query(
-    `SELECT p.id, p.codigo, p.nombre FROM proyectos p
-      WHERE ${condiciones.join(' AND ')} ORDER BY p.codigo`,
-    params,
-  )
-  return rows
-}
-
 // --- Proyectos (RF03 · HU-02) ------------------------------------------------
 export async function totalesProyectos() {
   const [[fila]] = await pool.query(

@@ -265,22 +265,6 @@ export async function actividadesDeTrabajador(proyectoId, trabajadorId) {
   return rows.map((r) => Number(r.id))
 }
 
-/** Proyectos con acceso vigente para el trabajador (para el alcance limitado). */
-export async function proyectosAccesibles(trabajadorId) {
-  if (!trabajadorId) return []
-  const [rows] = await pool.query(
-    `SELECT DISTINCT p.id
-       FROM proyectos p
-       LEFT JOIN asignaciones_personal ap ON ap.trabajador_id = ? AND ap.estado = 'ACTIVO'
-       LEFT JOIN actividades ac ON ac.id = ap.actividad_id
-       LEFT JOIN etapas_proyecto ep ON ep.id = ac.etapa_id
-      WHERE p.activo = 1
-        AND (p.responsable_id = ? OR ap.proyecto_id = p.id OR ep.proyecto_id = p.id)`,
-    [trabajadorId, trabajadorId],
-  )
-  return rows.map((r) => Number(r.id))
-}
-
 /**
  * HU-06 · historial de asignaciones de un trabajador, de la más antigua a la
  * más reciente. `incluirInactivos` decide si entran las asignaciones a

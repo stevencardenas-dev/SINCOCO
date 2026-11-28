@@ -39,8 +39,6 @@ function obtenerTransporte() {
   return transporte
 }
 
-export const correoHabilitado = () => Boolean(obtenerTransporte())
-
 const escapar = (t) =>
   String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
 
