@@ -125,6 +125,10 @@ Generada leyendo backend/src/server.js (punto de montaje) y backend/src/routes/*
 | /api/proyectos/:id | PATCH | proyectos.editar |
 | /api/proyectos/:id/baja | PATCH | proyectos.dar_baja |
 | /api/proyectos/:id/reactivar | PATCH | proyectos.dar_baja |
+| /api/proyectos/:id/iniciar | PATCH | proyectos.cambiar_estado |
+| /api/proyectos/:id/congelar | PATCH | proyectos.cambiar_estado |
+| /api/proyectos/:id/reanudar | PATCH | proyectos.cambiar_estado |
+| /api/proyectos/:id/finalizar | PATCH | proyectos.cambiar_estado |
 | /api/roles/permisos | GET | usuarios.listar |
 | /api/roles | POST | roles.gestionar |
 | /api/roles/:id | PATCH | roles.gestionar |

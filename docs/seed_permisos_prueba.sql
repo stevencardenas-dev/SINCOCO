@@ -25,6 +25,8 @@ INSERT INTO `permisos` (`nombre`, `descripcion`, `modulo`) VALUES
   ('proyectos.registrar',      'Registrar un proyecto',                    'proyectos'),
   ('proyectos.editar',         'Editar la información de un proyecto',     'proyectos'),
   ('proyectos.dar_baja',       'Dar de baja lógica un proyecto',           'proyectos'),
+  -- HU-38: cambiar el estado (administrador y gerente).
+  ('proyectos.cambiar_estado', 'Iniciar, congelar, reanudar y finalizar proyectos', 'proyectos'),
   -- Gestión de acceso (RBAC): asignar personal a proyectos y actividades, y
   -- ver todos los proyectos en vez de solo los asignados.
   ('proyectos.gestionar_acceso', 'Asignar personal a proyectos y actividades', 'proyectos'),
@@ -96,7 +98,7 @@ WHERE r.`nombre` = 'GERENTE'
   AND p.`nombre` IN (
     'clientes.listar', 'clientes.crear',
     'proyectos.listar', 'proyectos.registrar', 'proyectos.editar', 'proyectos.dar_baja',
-    'proyectos.acceso_total', 'proyectos.gestionar_acceso',
+    'proyectos.acceso_total', 'proyectos.gestionar_acceso', 'proyectos.cambiar_estado',
     'trabajadores.listar', 'trabajadores.crear', 'trabajadores.editar', 'trabajadores.dar_baja',
     'etapas.listar', 'etapas.crear', 'etapas.editar', 'etapas.dar_baja',
     'actividades.listar', 'actividades.crear', 'actividades.editar', 'actividades.dar_baja',

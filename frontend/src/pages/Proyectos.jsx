@@ -259,6 +259,7 @@ export default function Proyectos() {
   // La interfaz sigue la matriz de permisos, no el nombre del rol.
   const puedeCrear = puede('proyectos.registrar')
   const puedeEditar = puede('proyectos.editar')
+  const puedeCambiarEstado = puede('proyectos.cambiar_estado') // HU-38
   const [estadoModal, setEstadoModal] = useState(null)
   const puedeBaja = puede('proyectos.dar_baja')
   const puedeCrearCliente = puede('clientes.crear')
@@ -994,7 +995,7 @@ export default function Proyectos() {
                 titulo: 'Acciones',
                 acciones: true,
                 celda: (p, enFicha) => {
-                  if (!puedeEditar && !puedeBaja) return null
+                  if (!puedeEditar && !puedeBaja && !puedeCambiarEstado) return null
                   const botones = (
                     <>
                       {!!p.activo && puedeEditar && (
@@ -1006,7 +1007,7 @@ export default function Proyectos() {
                           <PencilSquareIcon className="h-4 w-4" /> Editar
                         </button>
                       )}
-                      {!!p.activo && puedeEditar && ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO'].includes(p.estado) && (
+                      {!!p.activo && puedeCambiarEstado && ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO'].includes(p.estado) && (
                         <button
                           className="btn-accion btn-accion-estado"
                           onClick={() => setEstadoModal(p)}
@@ -1058,7 +1059,7 @@ export default function Proyectos() {
             <Link to={`/proyectos/${menu.id}`} className="btn-primary justify-center" onClick={() => setMenu(null)}>
               <ClipboardDocumentListIcon className="h-5 w-5" /> Abrir plan
             </Link>
-            {!!menu.activo && puedeEditar && ['EN_EJECUCION', 'PAUSADO'].includes(menu.estado) && (
+            {!!menu.activo && puedeCambiarEstado && ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO'].includes(menu.estado) && (
               <button
                 type="button"
                 className="btn-ghost justify-center"

@@ -115,6 +115,7 @@ export async function cambiarEstadoProyecto(proyectoId, accion, { motivo, confir
         `No se puede finalizar: hay ${partes.join(' y ')} sin cerrar`,
         409,
         'estado',
+        { codigo: 'PENDIENTES_POR_RESOLVER', pendientes: await repo.detallePendientes(proyecto.id) },
       )
     }
 

@@ -38,6 +38,7 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
   const [motivo, setMotivo] = useState('')
   const [confirmar, setConfirmar] = useState(false)
   const [error, setError] = useState('')
+  const [pendientes, setPendientes] = useState([])
   const [enviando, setEnviando] = useState(false)
 
   // Cada apertura empieza limpia: sin esto el modal conservaba la acción y el
@@ -48,6 +49,7 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
     setMotivo('')
     setConfirmar(false)
     setError('')
+    setPendientes([])
   }, [proyecto?.id, proyecto?.estado])
 
   if (!proyecto) return null
@@ -65,6 +67,7 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
   const enviar = async (evento) => {
     evento.preventDefault()
     setError('')
+    setPendientes([])
     setEnviando(true)
     try {
       await proyectosApi[accion](proyecto.id, { motivo, confirmar })
@@ -79,6 +82,7 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
       )
     } catch (err) {
       const data = err?.response?.data
+      setPendientes(data?.pendientes ?? [])
       if (data?.codigo === 'CONFIRMACION_REQUERIDA') {
         setConfirmar(false)
         setError(`${data.error}`)
@@ -116,6 +120,7 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
                     onChange={() => {
                       setAccion(a)
                       setError('')
+                      setPendientes([])
                       setConfirmar(false)
                     }}
                   />
@@ -164,6 +169,22 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
           <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-rose-200">
             {error}
           </p>
+        )}
+
+        {pendientes.length > 0 && (
+          <div>
+            <p className="label">Pendientes por resolver</p>
+            <ul className="max-h-48 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200 text-sm">
+              {pendientes.map((p) => (
+                <li key={`${p.tipo}-${p.referencia}`} className="px-3 py-2">
+                  <p className="font-medium text-slate-800">
+                    {p.tipo} · {p.referencia}
+                  </p>
+                  <p className="text-xs text-slate-500">{p.detalle}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
 
         <div className="flex justify-end gap-2 border-t border-slate-100 pt-3">

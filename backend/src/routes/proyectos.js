@@ -27,9 +27,10 @@ router.patch('/:id/baja', requirePermiso('proyectos.dar_baja'), baja)
 router.patch('/:id/reactivar', requirePermiso('proyectos.dar_baja'), reactivarCtrl)
 
 // HU-38: iniciar, congelar, reanudar y finalizar. Todo cambio exige motivo.
-router.patch('/:id/iniciar', requirePermiso('proyectos.editar'), iniciar)
-router.patch('/:id/congelar', requirePermiso('proyectos.editar'), congelar)
-router.patch('/:id/reanudar', requirePermiso('proyectos.editar'), reanudar)
-router.patch('/:id/finalizar', requirePermiso('proyectos.editar'), finalizar)
+// Permiso propio (gerente y administrador): editar un proyecto no basta.
+router.patch('/:id/iniciar', requirePermiso('proyectos.cambiar_estado'), iniciar)
+router.patch('/:id/congelar', requirePermiso('proyectos.cambiar_estado'), congelar)
+router.patch('/:id/reanudar', requirePermiso('proyectos.cambiar_estado'), reanudar)
+router.patch('/:id/finalizar', requirePermiso('proyectos.cambiar_estado'), finalizar)
 
 export default router
