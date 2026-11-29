@@ -5,7 +5,7 @@ import { ServicioExterno } from '../entities/ServicioExterno.js'
 
 const SELECT_BASE = `
   SELECT s.id, s.proveedor_id, s.proyecto_id, s.actividad_id, s.nombre_servicio,
-         s.descripcion, s.responsable_externo, s.fecha_inicio, s.fecha_fin,
+         s.descripcion, s.responsable_externo, s.fecha_inicio, s.fecha_fin, s.fecha_fin_real,
          s.valor_contratado, s.estado, s.observaciones, s.creado_en,
          s.autorizacion_estado, s.exceso_presupuesto, s.autorizado_por_usuario_id,
          s.autorizado_en, s.observacion_autorizacion,
@@ -88,6 +88,16 @@ export async function decidirAutorizacion(id, { estado, usuarioId, observacion =
             observacion_autorizacion = ?, exceso_presupuesto = COALESCE(?, exceso_presupuesto)
       WHERE id = ? AND autorizacion_estado = 'PENDIENTE'`,
     [estado, usuarioId ?? null, observacion, exceso, id],
+  )
+  return r.affectedRows > 0
+}
+
+/** Marca el servicio como finalizado con su fecha real. */
+export async function finalizar(id, fecha) {
+  const [r] = await pool.query(
+    `UPDATE servicios_externos SET estado = 'FINALIZADO', fecha_fin_real = ?
+      WHERE id = ? AND estado IN ('PROGRAMADO', 'EN_EJECUCION')`,
+    [fecha, id],
   )
   return r.affectedRows > 0
 }

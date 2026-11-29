@@ -4,7 +4,7 @@ import * as proyectoRepository from '../repositories/proyectoRepository.js'
 import * as actividadRepository from '../repositories/actividadRepository.js'
 import { alcanceDeUsuario, verificarAccesoProyecto } from './accesoService.js'
 import { registrar as bitacora } from '../db/bitacora.js'
-import { aFechaDia } from '../utils/fechas.js'
+import { aFechaDia, hoyEnColombia } from '../utils/fechas.js'
 import { AppError } from '../utils/AppError.js'
 import { verificarProyectoOperable } from './proyectoEstadoService.js'
 
@@ -181,6 +181,41 @@ async function servicioDeId(id) {
   const servicio = await servicioExternoRepository.findById(id)
   if (!servicio) throw new AppError('El servicio externo no existe', 404)
   return servicio
+}
+
+/** HU-41: finaliza un servicio contratado; solo entonces se puede calificar. */
+export async function finalizarServicio(id, body = {}, ctx = {}) {
+  const servicio = await servicioDeId(id)
+  if (!['PROGRAMADO', 'EN_EJECUCION'].includes(servicio.estado)) {
+    throw new AppError(`El servicio está ${servicio.estado.toLowerCase()} y no se puede finalizar`, 409, 'estado')
+  }
+  if (!['NO_REQUIERE', 'AUTORIZADA'].includes(servicio.autorizacion_estado)) {
+    throw new AppError('El servicio aún no está autorizado; no se puede finalizar', 409, 'autorizacion_estado')
+  }
+  const fecha = String(body.fecha_fin_real ?? '').trim()
+  const valida = /^\d{4}-\d{2}-\d{2}$/.test(fecha) && !Number.isNaN(Date.parse(fecha)) &&
+    new Date(fecha).toISOString().slice(0, 10) === fecha
+  if (!valida) throw new AppError('Indique una fecha de finalización válida', 400, 'fecha_fin_real')
+  if (fecha > hoyEnColombia()) {
+    throw new AppError('La fecha de finalización no puede ser futura', 400, 'fecha_fin_real')
+  }
+  if (fecha < aFechaDia(servicio.fecha_inicio)) {
+    throw new AppError('La fecha de finalización no puede ser anterior al inicio del servicio', 400, 'fecha_fin_real')
+  }
+
+  const aplicado = await servicioExternoRepository.finalizar(id, fecha)
+  if (!aplicado) throw new AppError('El servicio ya fue modificado por otro usuario', 409, 'estado')
+
+  await bitacora({
+    usuarioId: ctx.usuarioId,
+    accion: 'FINALIZAR_SERVICIO',
+    tabla: 'servicios_externos',
+    registroId: Number(id),
+    detalles: { estado_anterior: servicio.estado, fecha_pactada: servicio.fecha_fin, fecha_fin_real: fecha },
+    ip: ctx.ip,
+  })
+
+  return servicioDeId(id)
 }
 
 /** Criterio 3: el gerente autoriza el servicio pendiente y se suma a los costos. */

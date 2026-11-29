@@ -60,6 +60,12 @@ const AUTORIZACION = {
   RECHAZADA: { label: 'Rechazado para reajuste', cls: 'bg-red-50 text-red-700 ring-red-200' },
 }
 
+/** HU-41: promedio histórico del proveedor, visible al elegirlo. */
+const desempeno = (p) =>
+  Number(p.calificaciones) > 0
+    ? `calidad ${Number(p.calidad_promedio)} · puntualidad ${Number(p.puntualidad_promedio)} (${p.calificaciones})`
+    : 'sin calificar'
+
 export default function ServiciosExternos({ pestanas }) {
   const { puede } = useAuth()
   const puedeCrear = puede('servicios_externos.crear')
@@ -75,6 +81,9 @@ export default function ServiciosExternos({ pestanas }) {
   const [observacion, setObservacion] = useState('')
   const [reajuste, setReajuste] = useState(null)
   const [nuevoValor, setNuevoValor] = useState('')
+  // HU-41: finalización del servicio con su fecha real.
+  const [finalizacion, setFinalizacion] = useState(null)
+  const [fechaReal, setFechaReal] = useState('')
 
   const { datos: servicios, error, aviso, setAviso, recargar, ejecutar } = useRecurso(
     () => serviciosExternosApi.listar({ proyecto_id: filtroProyecto }),
@@ -165,6 +174,22 @@ export default function ServiciosExternos({ pestanas }) {
     if (ok) cerrarReajuste()
   }
 
+  const abrirFinalizacion = (servicio) => {
+    setFinalizacion(servicio)
+    setFechaReal(new Date().toLocaleDateString('en-CA'))
+  }
+  const guardarFinalizacion = async (e) => {
+    e.preventDefault()
+    const ok = await ejecutar(
+      () => serviciosExternosApi.finalizar(finalizacion.id, { fecha_fin_real: fechaReal }),
+      {
+        exito: 'Servicio finalizado: ya puede calificar al proveedor desde Proveedores → Desempeño.',
+        error: 'No se pudo finalizar el servicio.',
+      },
+    )
+    if (ok) setFinalizacion(null)
+  }
+
   const valorNumero = Number(soloDigitos(form.valor_contratado) || 0)
   const actividadElegida = actividades.find((a) => String(a.id) === String(form.actividad_id))
   const totalVigente = (servicios ?? [])
@@ -237,7 +262,7 @@ export default function ServiciosExternos({ pestanas }) {
                 onChange={(e) => cambiar('proveedor_id', e.target.value)}>
                 <option value="">Seleccione un proveedor…</option>
                 {proveedores.filter((p) => p.estado === 'ACTIVO').map((p) => (
-                  <option key={p.id} value={p.id}>{p.razon_social}</option>
+                  <option key={p.id} value={p.id}>{`${p.razon_social} — ${desempeno(p)}`}</option>
                 ))}
               </SelectBuscable>
             </div>
@@ -420,6 +445,40 @@ export default function ServiciosExternos({ pestanas }) {
         </Modal>
       )}
 
+      {finalizacion && (
+        <Modal
+          abierto
+          onCerrar={() => setFinalizacion(null)}
+          titulo="Finalizar servicio"
+          subtitulo={`${finalizacion.nombre_servicio} · ${finalizacion.proveedor_nombre}`}
+        >
+          <form onSubmit={guardarFinalizacion} className="space-y-4">
+            {error && <AlertaFormulario mensaje={error} />}
+            <div>
+              <label htmlFor="se-fecha-real" className="label">Fecha real de finalización</label>
+              <input
+                id="se-fecha-real"
+                type="date"
+                required
+                className="input"
+                value={fechaReal}
+                min={String(finalizacion.fecha_inicio ?? '').slice(0, 10)}
+                max={new Date().toLocaleDateString('en-CA')}
+                onChange={(e) => setFechaReal(e.target.value)}
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                Fecha pactada: {finalizacion.fecha_fin ? fmtFecha(finalizacion.fecha_fin) : '—'}. Un servicio
+                finalizado no se puede reabrir.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <button type="submit" className="btn-primary">Finalizar servicio</button>
+              <button type="button" className="btn-ghost" onClick={() => setFinalizacion(null)}>Cancelar</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
       {servicios === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
           <IconoCargando /> Cargando servicios…
@@ -534,6 +593,12 @@ export default function ServiciosExternos({ pestanas }) {
                         onClick={() => abrirReajuste(s)}
                       >
                         Reajustar valor
+                      </button>
+                    ) : null,
+                    puedeCrear && ['PROGRAMADO', 'EN_EJECUCION'].includes(s.estado) &&
+                    ['NO_REQUIERE', 'AUTORIZADA'].includes(s.autorizacion_estado) ? (
+                      <button key="finalizar" className="btn-accion btn-accion-ok" onClick={() => abrirFinalizacion(s)}>
+                        <CheckIcon className="h-4 w-4" /> Finalizar
                       </button>
                     ) : null,
                   ].filter(Boolean)

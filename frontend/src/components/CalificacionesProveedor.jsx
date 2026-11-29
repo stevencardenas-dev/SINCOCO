@@ -17,7 +17,7 @@ import { campoError, mensajeError } from '../lib/errores'
  * queda en la bitácora de trazabilidad.
  */
 
-const PUNTAJES = [5, 4, 3, 2, 1]
+const PUNTAJES = [[5, 'Excelente'], [4, 'Buena'], [3, 'Aceptable'], [2, 'Regular'], [1, 'Deficiente']]
 
 const Estrellas = ({ valor }) => (
   <span className="inline-flex items-center gap-0.5 text-amber-500" title={`${valor} de 5`}>
@@ -30,7 +30,7 @@ const Estrellas = ({ valor }) => (
   </span>
 )
 
-const VACIO = { clave: '', puntualidad: '5', calidad: '5', comentario: '', fecha_cumplimiento: '' }
+const VACIO = { clave: '', puntualidad: '', calidad: '', comentario: '', fecha_cumplimiento: '' }
 
 export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar }) {
   const { puede } = useAuth()
@@ -115,6 +115,8 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
   }
 
   const calificables = datos?.calificables ?? []
+  const elegido = calificables.find((c) => `${c.tipo}:${c.id}` === form.clave)
+  const bajo = [form.puntualidad, form.calidad].some((v) => v && Number(v) <= 2)
   const historial = datos?.calificaciones ?? []
 
   return (
@@ -200,9 +202,11 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
                           id="cal-puntualidad"
                           className={campo === 'puntualidad' ? 'input border-red-400' : 'input'}
                           value={form.puntualidad}
+                          required
                           onChange={(e) => cambiar('puntualidad', e.target.value)}
                         >
-                          {PUNTAJES.map((n) => <option key={n} value={n}>{n} · {n === 5 ? 'Excelente' : n === 1 ? 'Deficiente' : ''}</option>)}
+                          <option value="">Seleccione…</option>
+                          {PUNTAJES.map(([n, nombre]) => <option key={n} value={n}>{n} · {nombre}</option>)}
                         </select>
                       </div>
                       <div>
@@ -211,14 +215,23 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
                           id="cal-calidad"
                           className={campo === 'calidad' ? 'input border-red-400' : 'input'}
                           value={form.calidad}
+                          required
                           onChange={(e) => cambiar('calidad', e.target.value)}
                         >
-                          {PUNTAJES.map((n) => <option key={n} value={n}>{n} · {n === 5 ? 'Excelente' : n === 1 ? 'Deficiente' : ''}</option>)}
+                          <option value="">Seleccione…</option>
+                          {PUNTAJES.map(([n, nombre]) => <option key={n} value={n}>{n} · {nombre}</option>)}
                         </select>
                       </div>
                     </div>
 
-                    {!corrigiendo && (
+                    {!corrigiendo && elegido?.fecha_real && (
+                      <p className="mt-3 text-xs text-slate-600">
+                        Pactada {fmtFecha(elegido.fecha_pactada)} · cumplida <strong>{fmtFecha(elegido.fecha_real)}</strong>
+                        {elegido.tipo === 'SERVICIO' ? ' (finalización del servicio)' : ' (último ingreso a bodega)'}
+                      </p>
+                    )}
+
+                    {!corrigiendo && !elegido?.fecha_real && (
                       <div className="mt-3">
                         <label htmlFor="cal-fecha" className="label">Fecha real de cumplimiento</label>
                         <input
@@ -226,7 +239,7 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
                           type="date"
                           className={campo === 'fecha_cumplimiento' ? 'input border-red-400' : 'input'}
                           value={form.fecha_cumplimiento}
-                          max={new Date().toISOString().slice(0, 10)}
+                          max={new Date().toLocaleDateString('en-CA')}
                           onChange={(e) => cambiar('fecha_cumplimiento', e.target.value)}
                         />
                         <p className="mt-1 text-xs text-slate-400">
@@ -237,7 +250,7 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
 
                     <div className="mt-3">
                       <label htmlFor="cal-comentario" className="label">
-                        Comentario {(Number(form.puntualidad) <= 2 || Number(form.calidad) <= 2) && '(obligatorio con puntaje de 2 o menos)'}
+                        Comentario {bajo && '(obligatorio con puntaje de 2 o menos)'}
                       </label>
                       <textarea
                         id="cal-comentario"
@@ -246,7 +259,7 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
                         className={campo === 'comentario' ? 'input border-red-400' : 'input'}
                         value={form.comentario}
                         placeholder={
-                          Number(form.puntualidad) <= 2 || Number(form.calidad) <= 2
+                          bajo
                             ? 'Explique el motivo del puntaje bajo'
                             : 'Opcional'
                         }

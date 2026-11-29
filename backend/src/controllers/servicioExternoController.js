@@ -1,5 +1,6 @@
 import {
   listarServicios, registrarServicio, autorizarServicio, rechazarServicio, reajustarValor,
+  finalizarServicio,
 } from '../services/servicioExternoService.js'
 import { RegistrarServicioExternoDto } from '../dtos/servicioExterno/RegistrarServicioExternoDto.js'
 import { asyncHandler, contexto } from '../utils/http.js'
@@ -23,6 +24,10 @@ export const registrar = asyncHandler(async (req, res) => {
     servicio,
   })
 })
+
+/** PATCH /api/servicios-externos/:id/finalizar -> HU-41, con la fecha real. */
+export const finalizar = asyncHandler(async (req, res) =>
+  res.json({ message: 'Servicio finalizado', servicio: await finalizarServicio(req.params.id, req.body, contexto(req)) }))
 
 /** PATCH /api/servicios-externos/:id/autorizar -> HU-32 (gerente). */
 export const autorizar = asyncHandler(async (req, res) =>

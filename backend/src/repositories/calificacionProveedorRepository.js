@@ -97,13 +97,16 @@ export async function promedio(proveedorId) {
 export async function calificables(proveedorId) {
   const [rows] = await pool.query(
     `SELECT 'SERVICIO' AS tipo, s.id, s.nombre_servicio AS descripcion,
-            s.fecha_fin AS fecha_pactada, s.valor_contratado AS valor
+            s.fecha_fin AS fecha_pactada, s.valor_contratado AS valor,
+            DATE_FORMAT(s.fecha_fin_real, '%Y-%m-%d') AS fecha_real
        FROM servicios_externos s
        LEFT JOIN calificaciones_proveedor c ON c.servicio_externo_id = s.id
       WHERE s.proveedor_id = ? AND s.estado = 'FINALIZADO' AND c.id IS NULL
      UNION ALL
      SELECT 'ORDEN_COMPRA' AS tipo, o.id, o.codigo AS descripcion,
-            o.fecha_entrega_estimada AS fecha_pactada, o.monto_total AS valor
+            o.fecha_entrega_estimada AS fecha_pactada, o.monto_total AS valor,
+            (SELECT DATE_FORMAT(CONVERT_TZ(MAX(e.fecha_entrada), @@session.time_zone, '-05:00'), '%Y-%m-%d')
+               FROM entradas_inventario e WHERE e.orden_compra_id = o.id) AS fecha_real
        FROM ordenes_compra o
        LEFT JOIN calificaciones_proveedor c2 ON c2.orden_compra_id = o.id
       WHERE o.proveedor_id = ? AND o.activo = 1
@@ -117,7 +120,9 @@ export async function calificables(proveedorId) {
 /** Orden de compra recibida, con el proveedor y la fecha pactada. */
 export async function findOrdenRecibida(id) {
   const [rows] = await pool.query(
-    `SELECT id, codigo, proveedor_id, fecha_entrega_estimada, estado
+    `SELECT id, codigo, proveedor_id, fecha_entrega_estimada, estado,
+            (SELECT DATE_FORMAT(CONVERT_TZ(MAX(e.fecha_entrada), @@session.time_zone, '-05:00'), '%Y-%m-%d')
+               FROM entradas_inventario e WHERE e.orden_compra_id = ordenes_compra.id) AS fecha_real
        FROM ordenes_compra
       WHERE id = ? AND activo = 1 AND estado IN ('RECIBIDA_PARCIAL', 'RECIBIDA_TOTAL')
       LIMIT 1`,

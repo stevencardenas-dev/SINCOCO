@@ -8,6 +8,7 @@ export const serviciosExternosApi = {
   crear: (cuerpo) => datos(api.post('/servicios-externos', cuerpo)),
   autorizar: (id, cuerpo) => datos(api.patch(`/servicios-externos/${id}/autorizar`, cuerpo)),
   rechazar: (id, cuerpo) => datos(api.patch(`/servicios-externos/${id}/rechazar`, cuerpo)),
+  finalizar: (id, cuerpo) => datos(api.patch(`/servicios-externos/${id}/finalizar`, cuerpo)),
   reajustar: (id, cuerpo) => datos(api.patch(`/servicios-externos/${id}/valor`, cuerpo)),
 }
 

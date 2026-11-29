@@ -2,7 +2,7 @@ import * as repo from '../repositories/calificacionProveedorRepository.js'
 import * as proveedorRepository from '../repositories/proveedorRepository.js'
 import * as servicioExternoRepository from '../repositories/servicioExternoRepository.js'
 import { registrar as bitacora } from '../db/bitacora.js'
-import { aFechaDia } from '../utils/fechas.js'
+import { aFechaDia, hoyEnColombia } from '../utils/fechas.js'
 import { AppError } from '../utils/AppError.js'
 
 /**
@@ -81,6 +81,7 @@ async function referenciaAcalificar(body, proveedorId) {
       orden_compra_id: null,
       referencia: servicio.nombre_servicio,
       fecha_pactada: servicio.fecha_fin ?? null,
+      fecha_real: servicio.fecha_fin_real ?? null,
     }
   }
 
@@ -94,12 +95,13 @@ async function referenciaAcalificar(body, proveedorId) {
     orden_compra_id: orden.id,
     referencia: orden.codigo,
     fecha_pactada: orden.fecha_entrega_estimada ?? null,
+    fecha_real: orden.fecha_real ?? null,
   }
 }
 
 /** Fecha real de cumplimiento (referencia de la puntualidad, criterio 5). */
 function fechaCumplimiento(valor) {
-  const hoy = aFechaDia(new Date())
+  const hoy = hoyEnColombia()
   if (!valor) return hoy
   const fecha = aFechaDia(valor)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
@@ -130,7 +132,8 @@ export async function calificar(proveedorId, body = {}, ctx = {}) {
     orden_compra_id: referencia.orden_compra_id,
     ...puntajes,
     fecha_pactada: referencia.fecha_pactada,
-    fecha_cumplimiento: fechaCumplimiento(body.fecha_cumplimiento),
+    // La fecha registrada (finalización o ingreso a bodega) manda sobre la digitada.
+    fecha_cumplimiento: aFechaDia(referencia.fecha_real) ?? fechaCumplimiento(body.fecha_cumplimiento),
     calificado_por_usuario_id: ctx.usuarioId ?? null,
   })
 
