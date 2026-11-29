@@ -40,6 +40,13 @@ mock.module('../src/services/consolidacionCostoService.js', {
     },
   },
 })
+mock.module('../src/services/accesoService.js', {
+  namedExports: {
+    verificarAccesoProyecto: async (usuario) => {
+      if (usuario?.ajeno) throw Object.assign(new Error('No tiene acceso a este proyecto'), { statusCode: 403 })
+    },
+  },
+})
 mock.module('../src/db/bitacora.js', {
   namedExports: {
     registrar: async (evento) => {
@@ -169,5 +176,16 @@ describe('finalizar', () => {
 
   test('un proyecto inexistente responde 404', async () => {
     await assert.rejects(() => finalizarProyecto(99, { motivo: 'cierre total' }, {}), (e) => e.statusCode === 404)
+  })
+})
+
+describe('acceso al proyecto', () => {
+  test('sin acceso al proyecto no se cambia su estado', async () => {
+    estado.proyecto = { id: 9, codigo: 'P9', nombre: 'Ajeno', estado: 'EN_EJECUCION', activo: 1, porcentaje_avance_total: 100 }
+    await assert.rejects(
+      () => congelarProyecto(9, { motivo: 'Sin permiso sobre él' }, { usuario: { ajeno: true } }),
+      (e) => e.statusCode === 403,
+    )
+    assert.equal(estado.proyecto.estado, 'EN_EJECUCION')
   })
 })
