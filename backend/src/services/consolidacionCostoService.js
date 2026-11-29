@@ -48,7 +48,17 @@ export async function consolidarProyecto(proyectoId, ctx = {}) {
   if (proyecto.estado === 'FINALIZADO' && (await repo.ultimaDeProyecto(proyecto.id))) {
     throw new AppError('El proyecto está finalizado: su corte final de costos no se modifica', 409, 'estado')
   }
-  const totales = conTotales(await repo.costosDeProyecto(proyecto.id))
+  const corte = await guardarCorte(proyecto, ctx)
+  await registrarCorteEnBitacora(corte, ctx)
+  return corte
+}
+
+/**
+ * Calcula y guarda el corte de un proyecto ya cargado. Con `db` participa en la
+ * transacción de quien llama (HU-38), que registra la bitácora al confirmarla.
+ */
+export async function guardarCorte(proyecto, ctx = {}, db) {
+  const totales = conTotales(await repo.costosDeProyecto(proyecto.id, db))
   const presupuesto = num(proyecto.presupuesto_inicial)
 
   const datos = {
@@ -59,26 +69,28 @@ export async function consolidarProyecto(proyectoId, ctx = {}) {
     consolidado_por_usuario_id: ctx.usuarioId ?? null,
   }
 
-  const id = await repo.registrar(datos)
-
-  await bitacora({
-    usuarioId: ctx.usuarioId,
-    accion: 'CONSOLIDAR_COSTO',
-    tabla: 'consolidaciones_costo',
-    registroId: id,
-    detalles: {
-      proyecto_id: datos.proyecto_id,
-      costo_real: datos.costo_real,
-      desviacion_porcentaje: datos.desviacion_porcentaje,
-    },
-    ip: ctx.ip,
-  })
+  const id = await repo.registrar(datos, db)
 
   return {
     id,
     proyecto: { id: Number(proyecto.id), codigo: proyecto.codigo, nombre: proyecto.nombre },
     ...datos,
   }
+}
+
+export async function registrarCorteEnBitacora(corte, ctx = {}) {
+  await bitacora({
+    usuarioId: ctx.usuarioId,
+    accion: 'CONSOLIDAR_COSTO',
+    tabla: 'consolidaciones_costo',
+    registroId: corte.id,
+    detalles: {
+      proyecto_id: corte.proyecto_id,
+      costo_real: corte.costo_real,
+      desviacion_porcentaje: corte.desviacion_porcentaje,
+    },
+    ip: ctx.ip,
+  })
 }
 
 /** Último corte de un proyecto, con su desviación ya calculada. */

@@ -92,7 +92,7 @@ export const severidadIncidente = {
 export const estadoProyecto = {
   planificacion: { label: 'Planificación', cls: 'bg-sky-50 text-sky-700 ring-sky-200' },
   en_ejecucion: { label: 'En ejecución', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  pausado: { label: 'Pausado', cls: 'bg-amber-50 text-amber-700 ring-amber-200' },
+  pausado: { label: 'Congelado', cls: 'bg-amber-50 text-amber-700 ring-amber-200' },
   finalizado: { label: 'Finalizado', cls: 'bg-slate-100 text-slate-600 ring-slate-200' },
   cancelado: { label: 'Cancelado', cls: 'bg-red-50 text-red-700 ring-red-200' },
 }

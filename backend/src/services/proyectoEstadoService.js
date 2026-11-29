@@ -1,5 +1,5 @@
 import * as repo from '../repositories/proyectoEstadoRepository.js'
-import { consolidarProyecto } from './consolidacionCostoService.js'
+import { guardarCorte, registrarCorteEnBitacora } from './consolidacionCostoService.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { AppError } from '../utils/AppError.js'
 import { hoyEnColombia } from '../utils/fechas.js'
@@ -17,8 +17,10 @@ import { verificarAccesoProyecto } from './accesoService.js'
  *  - Finalizar desde EN_EJECUCION o PAUSADO, es irreversible y exige que no haya
  *    préstamos vigentes ni solicitudes pendientes.
  *  - Si el avance es menor a 100% se exige confirmación explícita.
- *  - Al finalizar se cierran las asignaciones vigentes y se hace el corte final
- *    de costos (HU-15).
+ *  - Al finalizar se cierran las asignaciones vigentes (las que no han empezado
+ *    se cancelan) y se hace el corte final de costos (HU-15).
+ *  - Cada transición se decide y se guarda en una transacción con el proyecto
+ *    bloqueado.
  *  - Un proyecto congelado o finalizado no admite operaciones nuevas: eso lo
  *    corta `verificarProyectoOperable`, que usan las rutas que crean operaciones.
  */
@@ -54,8 +56,10 @@ export function esOperable(estado) {
  * llama se encarga de validarlo).
  */
 export async function verificarProyectoOperable(proyectoId) {
-  if (!proyectoId) return
-  const proyecto = await repo.estadoDeProyecto(Number(proyectoId))
+  const id = Number(proyectoId)
+  // Un id ausente o mal formado lo rechaza con 400 la validación de cada ruta.
+  if (!Number.isInteger(id) || id <= 0) return
+  const proyecto = await repo.estadoDeProyecto(id)
   if (!proyecto) throw new AppError('El proyecto indicado no existe', 404, 'proyecto_id')
   if (!proyecto.activo) throw new AppError('El proyecto está dado de baja', 409, 'proyecto_id')
   if (!esOperable(proyecto.estado)) {
@@ -75,6 +79,30 @@ const motivoObligatorio = (motivo, campo = 'motivo') => {
   return texto
 }
 
+const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
+
+/** Finalizar exige que no queden préstamos vigentes ni solicitudes pendientes. */
+async function exigirSinPendientes(proyectoId, db) {
+  const prestamos = await repo.prestamosVigentes(proyectoId, db)
+  const { materiales, herramientas } = await repo.solicitudesPendientes(proyectoId, db)
+  const partes = []
+  if (prestamos > 0) partes.push(contar(prestamos, 'préstamo vigente', 'préstamos vigentes'))
+  if (materiales > 0) partes.push(contar(materiales, 'solicitud de materiales', 'solicitudes de materiales'))
+  if (herramientas > 0) partes.push(contar(herramientas, 'solicitud de herramientas', 'solicitudes de herramientas'))
+  if (partes.length === 0) return
+  throw new AppError(
+    `No se puede finalizar: hay ${new Intl.ListFormat('es').format(partes)} sin cerrar`,
+    409,
+    'estado',
+    { codigo: 'PENDIENTES_POR_RESOLVER', pendientes: await repo.detallePendientes(proyectoId, db) },
+  )
+}
+
+function exigirProyectoActivo(proyecto) {
+  if (!proyecto) throw new AppError('El proyecto indicado no existe', 404, 'proyecto_id')
+  if (!proyecto.activo) throw new AppError('El proyecto está dado de baja', 409, 'proyecto_id')
+}
+
 /**
  * Aplica una transición de estado. Es el único punto que escribe `proyectos.estado`
  * desde la interfaz, así el motivo y la bitácora no se pueden saltar.
@@ -83,41 +111,35 @@ export async function cambiarEstadoProyecto(proyectoId, accion, { motivo, confir
   const regla = TRANSICIONES[accion]
   if (!regla) throw new AppError('Acción de estado no válida', 400, 'accion')
 
-  const proyecto = await repo.estadoDeProyecto(Number(proyectoId))
-  if (!proyecto) throw new AppError('El proyecto indicado no existe', 404, 'proyecto_id')
-  if (!proyecto.activo) throw new AppError('El proyecto está dado de baja', 409, 'proyecto_id')
+  const id = Number(proyectoId)
+  if (!Number.isInteger(id) || id <= 0) throw new AppError('El proyecto indicado no existe', 404, 'proyecto_id')
+
+  const previo = await repo.estadoDeProyecto(id)
+  exigirProyectoActivo(previo)
   // RBAC: sin alcance total solo se cambia el estado de los proyectos propios.
-  await verificarAccesoProyecto(ctx.usuario, proyecto.id)
+  await verificarAccesoProyecto(ctx.usuario, previo.id)
 
   const motivoLimpio = motivoObligatorio(motivo)
 
-  if (!regla.desde.includes(proyecto.estado)) {
-    throw new AppError(
-      `El proyecto está ${TITULO_ESTADO[proyecto.estado]?.toLowerCase() ?? proyecto.estado} y no se puede ${accion}`,
-      409,
-      'estado',
-    )
-  }
+  // Se decide con la fila bloqueada: el estado pudo cambiar desde la lectura anterior.
+  const { proyecto, cierre } = await repo.enTransaccion(async (db) => {
+    const proyecto = await repo.estadoDeProyecto(id, db, { bloquear: true })
+    exigirProyectoActivo(proyecto)
 
-  let cierre = null
-
-  if (accion === 'finalizar') {
-    const [prestamos, solicitudes] = await Promise.all([
-      repo.prestamosVigentes(proyecto.id),
-      repo.solicitudesPendientes(proyecto.id),
-    ])
-    if (prestamos > 0 || solicitudes.materiales > 0 || solicitudes.herramientas > 0) {
-      const partes = []
-      if (prestamos > 0) partes.push(`${prestamos} ${prestamos === 1 ? 'préstamo vigente' : 'préstamos vigentes'}`)
-      if (solicitudes.materiales > 0) partes.push(`${solicitudes.materiales} de materiales`)
-      if (solicitudes.herramientas > 0) partes.push(`${solicitudes.herramientas} de herramientas`)
+    if (!regla.desde.includes(proyecto.estado)) {
       throw new AppError(
-        `No se puede finalizar: hay ${partes.join(' y ')} sin cerrar`,
+        `El proyecto está ${TITULO_ESTADO[proyecto.estado]?.toLowerCase() ?? proyecto.estado} y no se puede ${accion}`,
         409,
         'estado',
-        { codigo: 'PENDIENTES_POR_RESOLVER', pendientes: await repo.detallePendientes(proyecto.id) },
       )
     }
+
+    if (accion !== 'finalizar') {
+      await repo.cambiarEstado(id, regla.hacia, db)
+      return { proyecto, cierre: null }
+    }
+
+    await exigirSinPendientes(id, db)
 
     const avance = Number(proyecto.porcentaje_avance_total ?? 0)
     if (avance < 100 && !confirmar) {
@@ -129,16 +151,22 @@ export async function cambiarEstadoProyecto(proyectoId, accion, { motivo, confir
       )
     }
 
-    // Corte final de costos (HU-15) antes de cerrar: finalizar es irreversible y,
-    // si la consolidación falla, el proyecto debe seguir como estaba.
-    cierre = { asignaciones_cerradas: 0, consolidacion: await consolidarProyecto(proyecto.id, ctx) }
-  }
+    // Corte final de costos (HU-15): si falla, el proyecto sigue como estaba.
+    const consolidacion = await guardarCorte(proyecto, ctx, db)
+    await repo.cambiarEstado(id, regla.hacia, db)
+    const asignaciones = await repo.cerrarAsignaciones(id, hoyEnColombia(), db)
+    return {
+      proyecto,
+      cierre: {
+        asignaciones_cerradas: asignaciones.cerradas,
+        asignaciones_canceladas: asignaciones.canceladas,
+        consolidacion,
+      },
+    }
+  })
 
-  if (accion === 'finalizar') {
-    cierre.asignaciones_cerradas = await repo.finalizarConAsignaciones(proyecto.id, regla.hacia, hoyEnColombia())
-  } else {
-    await repo.cambiarEstado(proyecto.id, regla.hacia)
-  }
+  // La bitácora va después de confirmar: no registra cambios que se revirtieron.
+  if (cierre) await registrarCorteEnBitacora(cierre.consolidacion, ctx)
 
   await bitacora({
     usuarioId: ctx.usuarioId,

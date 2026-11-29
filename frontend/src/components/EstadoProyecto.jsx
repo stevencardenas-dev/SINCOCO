@@ -7,7 +7,7 @@ import { proyectosApi } from '../services/proyectos'
  *
  * Ofrece solo las transiciones válidas desde el estado actual y exige motivo en
  * todas. Finalizar es irreversible: si el avance no llega a 100%, la API pide
- * confirmación explícita y aquí se muestra la casilla.
+ * confirmación explícita y solo entonces aquí se muestra la casilla.
  */
 const TITULO = {
   iniciar: 'Iniciar ejecución',
@@ -37,6 +37,7 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
   const [accion, setAccion] = useState(acciones[0] ?? '')
   const [motivo, setMotivo] = useState('')
   const [confirmar, setConfirmar] = useState(false)
+  const [avancePorConfirmar, setAvancePorConfirmar] = useState(null)
   const [error, setError] = useState('')
   const [pendientes, setPendientes] = useState([])
   const [enviando, setEnviando] = useState(false)
@@ -48,6 +49,7 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
     setAccion(acciones[0] ?? '')
     setMotivo('')
     setConfirmar(false)
+    setAvancePorConfirmar(null)
     setError('')
     setPendientes([])
   }, [proyecto?.id, proyecto?.estado])
@@ -83,12 +85,9 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
     } catch (err) {
       const data = err?.response?.data
       setPendientes(data?.pendientes ?? [])
-      if (data?.codigo === 'CONFIRMACION_REQUERIDA') {
-        setConfirmar(false)
-        setError(`${data.error}`)
-      } else {
-        setError(data?.error ?? 'No se pudo cambiar el estado del proyecto.')
-      }
+      setConfirmar(false)
+      setAvancePorConfirmar(data?.codigo === 'CONFIRMACION_REQUERIDA' ? data.avance : null)
+      setError(data?.error ?? 'No se pudo cambiar el estado del proyecto.')
     } finally {
       setEnviando(false)
     }
@@ -122,6 +121,7 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
                       setError('')
                       setPendientes([])
                       setConfirmar(false)
+                      setAvancePorConfirmar(null)
                     }}
                   />
                   {TITULO[a]}
@@ -148,7 +148,7 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
           />
         </div>
 
-        {accion === 'finalizar' && (
+        {accion === 'finalizar' && avancePorConfirmar !== null && (
           <label className="flex items-start gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
@@ -157,9 +157,9 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
               onChange={(e) => setConfirmar(e.target.checked)}
             />
             <span>
-              Confirmo finalizar aunque el avance no llegue al 100%
+              Confirmo finalizar con un avance del {avancePorConfirmar}%
               <span className="block text-xs text-slate-500">
-                El proyecto queda en solo consulta y no se puede reabrir.
+                El proyecto no admitirá operaciones nuevas y no se podrá reabrir.
               </span>
             </span>
           </label>
@@ -191,7 +191,11 @@ export default function EstadoProyecto({ proyecto, onCerrar, onCambiado }) {
           <button type="button" className="btn-ghost" onClick={onCerrar}>
             Cancelar
           </button>
-          <button type="submit" className="btn-primary" disabled={enviando || motivo.trim().length < 5}>
+          <button
+            type="submit"
+            className="btn-primary"
+            disabled={enviando || motivo.trim().length < 5 || (avancePorConfirmar !== null && !confirmar)}
+          >
             {enviando ? 'Guardando…' : TITULO[accion]}
           </button>
         </div>
