@@ -38,6 +38,7 @@ import { errorHandler } from './middleware/errorHandler.js'
 import { rutasSeguras } from './middleware/rutasSeguras.js'
 import { programarCierreAutomatico } from './services/cierreAsignacionesService.js'
 import { programarConsolidacionDiaria } from './services/consolidacionCostoService.js'
+import { programarEvaluacionAtrasos } from './services/alertaOperativaService.js'
 
 // Red de seguridad del proceso: si algo se escapa fuera de una ruta (una
 // promesa rechazada al leer la base, por ejemplo), queda en el log en vez de
@@ -124,4 +125,5 @@ app.listen(port, () => {
   console.log(`SINCOCO backend en http://localhost:${port}`)
   programarCierreAutomatico()
   programarConsolidacionDiaria()
+  programarEvaluacionAtrasos()
 })

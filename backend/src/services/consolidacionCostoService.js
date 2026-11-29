@@ -44,6 +44,10 @@ async function proyectoDeId(proyectoId) {
 /** Consolida el costo de un proyecto y guarda el corte. */
 export async function consolidarProyecto(proyectoId, ctx = {}) {
   const proyecto = await proyectoDeId(proyectoId)
+  // El corte con que se finalizó (HU-38) es definitivo. Un finalizado sin ningún corte sí admite el primero.
+  if (proyecto.estado === 'FINALIZADO' && (await repo.ultimaDeProyecto(proyecto.id))) {
+    throw new AppError('El proyecto está finalizado: su corte final de costos no se modifica', 409, 'estado')
+  }
   const totales = conTotales(await repo.costosDeProyecto(proyecto.id))
   const presupuesto = num(proyecto.presupuesto_inicial)
 
@@ -90,8 +94,8 @@ export async function ultimaConsolidacion(proyectoId) {
 }
 
 /** Lista por proyecto para la pantalla de costos: presupuesto, costo y corte. */
-export async function resumenCostos({ estado = '' } = {}) {
-  const filas = await repo.resumenPorProyecto({ estado })
+export async function resumenCostos({ estado = '', alcance = null } = {}) {
+  const filas = await repo.resumenPorProyecto({ estado, alcance })
   return filas.map((f) => ({
     ...f,
     presupuesto_inicial: num(f.presupuesto_inicial),
@@ -115,10 +119,17 @@ export async function consolidarTodos(ctx = {}, { soloVencidos = false } = {}) {
     (p) => !['FINALIZADO', 'CANCELADO'].includes(p.estado) && (!soloVencidos || vencido(p)),
   )
   const resultados = []
+  const fallidos = []
   for (const p of pendientes) {
-    resultados.push(await consolidarProyecto(p.id, ctx))
+    // El fallo de un proyecto no deja sin corte a los demás.
+    try {
+      resultados.push(await consolidarProyecto(p.id, ctx))
+    } catch (err) {
+      console.error(`consolidación del proyecto ${p.codigo}:`, err.message)
+      fallidos.push({ id: Number(p.id), codigo: p.codigo, error: err.message })
+    }
   }
-  return { consolidados: resultados.length, resultados }
+  return { consolidados: resultados.length, resultados, fallidos }
 }
 
 const CADA_HORA = 60 * 60 * 1000

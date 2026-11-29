@@ -111,7 +111,7 @@ export async function update(id, campos) {
 export async function atrasadas() {
   const [rows] = await pool.query(
     `SELECT ac.id, ac.nombre, ac.fecha_fin_programada, ac.porcentaje_avance,
-            ac.responsable_id, ac.proyecto_id,
+            ac.responsable_id, ep.proyecto_id,
             p.nombre AS proyecto_nombre, p.codigo AS proyecto_codigo,
             TRIM(CONCAT(t.nombres, ' ', t.apellidos)) AS responsable_nombre,
             t.email AS responsable_email

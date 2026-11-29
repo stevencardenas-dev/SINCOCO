@@ -61,15 +61,16 @@ export async function evaluarStockMinimo(materialId, conn = pool) {
  * HU-24 · crea la alerta solo si no hay otra pendiente del mismo tipo para la
  * misma referencia (evita duplicados en cada evaluación).
  */
-export async function crearSiNoExiste({ tipo, titulo, descripcion, referenciaId, tablaReferencia }) {
+export async function crearSiNoExiste({ tipo, titulo, descripcion, referenciaId, tablaReferencia, esperaHoras = 0 }) {
   const [r] = await pool.query(
     `INSERT INTO alertas (tipo, titulo, descripcion, referencia_id, tabla_referencia)
      SELECT ?, ?, ?, ?, ?
       WHERE NOT EXISTS (
         SELECT 1 FROM alertas a
-         WHERE a.tipo = ? AND a.referencia_id = ? AND a.atendida = 0
+         WHERE a.tipo = ? AND a.referencia_id = ?
+           AND (a.atendida = 0 OR a.fecha_generacion > NOW() - INTERVAL ? HOUR)
       )`,
-    [tipo, titulo, descripcion, referenciaId, tablaReferencia, tipo, referenciaId],
+    [tipo, titulo, descripcion, referenciaId, tablaReferencia, tipo, referenciaId, esperaHoras],
   )
   return r.affectedRows > 0
 }

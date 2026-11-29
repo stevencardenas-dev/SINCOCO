@@ -10,9 +10,10 @@ import { pool } from '../db/pool.js'
 /** Último corte de avance de la actividad (donde se cuelga la evidencia nueva). */
 export async function ultimoSeguimiento(actividadId) {
   const [rows] = await pool.query(
-    `SELECT s.id, s.actividad_id, s.fecha_registro, a.nombre AS actividad_nombre, a.proyecto_id
+    `SELECT s.id, s.actividad_id, s.fecha_registro, a.nombre AS actividad_nombre, ep.proyecto_id
        FROM seguimiento_avance s
        JOIN actividades a ON a.id = s.actividad_id
+       JOIN etapas_proyecto ep ON ep.id = a.etapa_id
       WHERE s.actividad_id = ?
       ORDER BY s.id DESC
       LIMIT 1`,
@@ -59,8 +60,16 @@ export async function listarPorActividad(actividadId) {
   return rows
 }
 
-/** Evidencias más recientes de todos los proyectos (tarjeta del dashboard). */
-export async function recientes(limite = 6) {
+/** Evidencias más recientes de los proyectos del alcance (pestaña del dashboard). */
+export async function recientes(limite = 6, alcance = null) {
+  const condiciones = ['e.activo = 1']
+  const params = []
+  if (alcance && !alcance.total) {
+    condiciones.push(`(p.responsable_id = ? OR EXISTS (
+      SELECT 1 FROM asignaciones_personal ap
+       WHERE ap.proyecto_id = p.id AND ap.trabajador_id = ? AND ap.estado = 'ACTIVO'))`)
+    params.push(alcance.trabajadorId ?? 0, alcance.trabajadorId ?? 0)
+  }
   const [rows] = await pool.query(
     `SELECT ${CAMPOS}, s.fecha_registro, s.porcentaje_nuevo,
             a.nombre AS actividad_nombre, p.nombre AS proyecto_nombre, p.id AS proyecto_id,
@@ -68,12 +77,13 @@ export async function recientes(limite = 6) {
        FROM evidencias_avance e
        JOIN seguimiento_avance s ON s.id = e.seguimiento_id
        JOIN actividades a ON a.id = s.actividad_id
-       JOIN proyectos p ON p.id = a.proyecto_id
+       JOIN etapas_proyecto ep ON ep.id = a.etapa_id
+       JOIN proyectos p ON p.id = ep.proyecto_id
        JOIN usuarios u ON u.id = s.registrado_por_usuario_id
-      WHERE e.activo = 1
+      WHERE ${condiciones.join(' AND ')}
       ORDER BY e.subido_en DESC, e.id DESC
       LIMIT ?`,
-    [Number(limite)],
+    [...params, Number(limite)],
   )
   return rows
 }
@@ -81,10 +91,11 @@ export async function recientes(limite = 6) {
 export async function obtener(id) {
   const [rows] = await pool.query(
     `SELECT e.id, e.nombre_archivo, e.tipo_archivo, e.archivo, e.tamano_bytes,
-            s.actividad_id, a.proyecto_id
+            s.actividad_id, ep.proyecto_id
        FROM evidencias_avance e
        JOIN seguimiento_avance s ON s.id = e.seguimiento_id
        JOIN actividades a ON a.id = s.actividad_id
+       JOIN etapas_proyecto ep ON ep.id = a.etapa_id
       WHERE e.id = ? AND e.activo = 1
       LIMIT 1`,
     [id],

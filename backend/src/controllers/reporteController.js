@@ -17,8 +17,8 @@ export const listar = asyncHandler(async (req, res) => {
   return res.json(reporte)
 })
 
-export const listaProyectos = asyncHandler(async (_req, res) => {
-  return res.json({ proyectos: await proyectos() })
+export const listaProyectos = asyncHandler(async (req, res) => {
+  return res.json({ proyectos: await proyectos(req.user) })
 })
 
 export const listaRecursos = asyncHandler(async (req, res) => {

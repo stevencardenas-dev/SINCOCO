@@ -6,7 +6,8 @@ import { pool } from '../db/pool.js'
  * El costo real de un proyecto se arma con las tres fuentes del criterio:
  * materiales despachados (cantidad × costo unitario del momento) menos las
  * devoluciones aptas (HU-09), servicios externos contratados (valor_contratado)
- * y órdenes de compra (monto_total), sin contar las canceladas ni las dadas de baja.
+ * y órdenes de compra aprobadas o posteriores (monto_total); no cuentan las borrador,
+ * pendientes de aprobación, canceladas ni dadas de baja.
  */
 
 /** Suma de las tres fuentes para un proyecto. */
@@ -28,7 +29,8 @@ export async function costosDeProyecto(proyectoId) {
            AND autorizacion_estado IN ('NO_REQUIERE', 'AUTORIZADA')) AS servicios,
        (SELECT COALESCE(SUM(monto_total), 0)
           FROM ordenes_compra
-         WHERE proyecto_id = ? AND activo = 1 AND estado <> 'CANCELADA') AS ordenes_compra`,
+         WHERE proyecto_id = ? AND activo = 1
+           AND estado IN ('APROBADA', 'ENVIADA_PROVEEDOR', 'RECIBIDA_PARCIAL', 'RECIBIDA_TOTAL')) AS ordenes_compra`,
     [proyectoId, proyectoId, proyectoId, proyectoId],
   )
   return fila

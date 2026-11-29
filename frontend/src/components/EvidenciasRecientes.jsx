@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { evidenciasApi } from '../services/evidencias'
+import AlertaFormulario from './AlertaFormulario.jsx'
+import IconoCargando from './IconoCargando.jsx'
+import { evidenciasApi, abrirEvidencia } from '../services/evidencias'
 import { fmtFechaHora } from '../lib/format.js'
+import { mensajeError } from '../lib/errores'
 
 /**
  * HU-22 · últimas evidencias de avance del conjunto de proyectos.
@@ -11,51 +14,50 @@ import { fmtFechaHora } from '../lib/format.js'
  */
 export default function EvidenciasRecientes() {
   const [evidencias, setEvidencias] = useState(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     evidenciasApi
-      .recientes(6)
+      .recientes(12)
       .then((r) => setEvidencias(r.evidencias ?? []))
-      .catch(() => setEvidencias([]))
+      .catch((err) => setError(mensajeError(err, 'No se pudieron cargar las evidencias.')))
   }, [])
 
-  return (
-    <section className="card p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="titulo-seccion">Evidencias recientes</h2>
-        <span className="text-xs text-slate-500">Fotos y documentos de avance</span>
-      </div>
+  const abrir = (e) =>
+    abrirEvidencia(e.id).catch((err) => setError(mensajeError(err, 'No se pudo abrir el archivo.')))
 
+  return (
+    <div className="p-4">
+      {error && <AlertaFormulario mensaje={error} />}
       {evidencias === null ? (
-        <p className="mt-3 text-sm text-slate-500">Cargando…</p>
+        !error && (
+          <p className="flex items-center gap-3 py-6 text-sm text-slate-500">
+            <IconoCargando /> Cargando evidencias…
+          </p>
+        )
       ) : evidencias.length === 0 ? (
-        <p className="mt-3 text-sm text-slate-500">
+        <p className="estado-vacio">
           Aún no hay evidencias adjuntas. Se cargan al registrar el avance de una actividad.
         </p>
       ) : (
-        <ul className="mt-3 divide-y divide-slate-100 text-sm">
+        <ul className="grid gap-x-6 text-sm md:grid-cols-2">
           {evidencias.map((e) => (
-            <li key={e.id} className="flex items-start justify-between gap-3 py-2">
+            <li key={e.id} className="flex items-start justify-between gap-3 border-b border-slate-100 py-2">
               <div className="min-w-0">
-                <a
-                  href={evidenciasApi.urlArchivo(e.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block truncate font-medium text-brand-700 hover:underline"
-                >
+                <button type="button" onClick={() => abrir(e)} className="block max-w-full truncate text-left font-medium text-brand-700 hover:underline">
                   {e.nombre_archivo}
-                </a>
+                </button>
                 <p className="truncate text-xs text-slate-500">
                   {e.actividad_nombre} · {fmtFechaHora(e.subido_en)}
                 </p>
               </div>
-              <Link to={`/proyectos/${e.proyecto_id}`} className="shrink-0 text-xs text-slate-500 hover:underline">
+              <Link to={`/proyectos/${e.proyecto_id}`} className="max-w-[45%] shrink-0 truncate text-xs text-slate-500 hover:underline" title={e.proyecto_nombre}>
                 {e.proyecto_nombre}
               </Link>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </div>
   )
 }

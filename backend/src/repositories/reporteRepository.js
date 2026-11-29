@@ -9,9 +9,21 @@ import { pool } from '../db/pool.js'
  * Solo se consultan columnas del esquema vigente.
  */
 
-export async function proyectosParaFiltro() {
+/** Condición que limita a los proyectos del alcance (responsable o asignado). */
+const limiteDeAlcance = (alcance) =>
+  !alcance || alcance.total
+    ? { sql: '', params: [] }
+    : {
+        sql: ` AND (p.responsable_id = ? OR EXISTS (SELECT 1 FROM asignaciones_personal ax
+                 WHERE ax.proyecto_id = p.id AND ax.trabajador_id = ? AND ax.estado = 'ACTIVO'))`,
+        params: [alcance.trabajadorId ?? 0, alcance.trabajadorId ?? 0],
+      }
+
+export async function proyectosParaFiltro(alcance = null) {
+  const limite = limiteDeAlcance(alcance)
   const [rows] = await pool.query(
-    'SELECT id, codigo, nombre FROM proyectos WHERE activo = 1 ORDER BY nombre',
+    `SELECT p.id, p.codigo, p.nombre FROM proyectos p WHERE p.activo = 1${limite.sql} ORDER BY p.nombre`,
+    limite.params,
   )
   return rows
 }
@@ -54,7 +66,8 @@ const condiciones = (filtros, campoFecha, campoRecurso) => {
     sql += ` AND ${campoRecurso} = ?`
     params.push(filtros.recurso_id)
   }
-  return { sql, params }
+  const limite = limiteDeAlcance(filtros.alcance)
+  return { sql: sql + limite.sql, params: [...params, ...limite.params] }
 }
 
 const dia = (campo) => `DATE_FORMAT(${campo}, '%Y-%m-%d')`
@@ -132,7 +145,7 @@ export const servicios = (filtros) =>
 /** Último corte de cada proyecto dentro del rango: sumar todos los cortes duplicaría el costo. */
 export async function costos(filtros) {
   const rango = condiciones({ desde: filtros.desde, hasta: filtros.hasta }, 'c2.consolidado_en')
-  const c = condiciones({ proyecto_id: filtros.proyecto_id })
+  const c = condiciones({ proyecto_id: filtros.proyecto_id, alcance: filtros.alcance })
   const [rows] = await pool.query(
     `SELECT ${dia('c.consolidado_en')} AS fecha, p.codigo AS proyecto_codigo, p.nombre AS proyecto,
             c.presupuesto_inicial AS presupuesto, c.costo_materiales AS materiales,

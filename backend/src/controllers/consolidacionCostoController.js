@@ -1,5 +1,5 @@
 import { resumenCostos, consolidarProyecto, ultimaConsolidacion } from '../services/consolidacionCostoService.js'
-import { listarDesviaciones } from '../services/desviacionService.js'
+import { listarDesviaciones, alcanceDeCostos, exigirProyectoDeCostos } from '../services/desviacionService.js'
 import { asyncHandler, contexto } from '../utils/http.js'
 
 /**
@@ -11,12 +11,15 @@ import { asyncHandler, contexto } from '../utils/http.js'
  */
 
 export const resumen = asyncHandler(async (req, res) =>
-  res.json(await resumenCostos({ estado: req.query.estado ?? '' })))
+  res.json(await resumenCostos({ estado: req.query.estado ?? '', alcance: await alcanceDeCostos(req.user) })))
 
-export const ultima = asyncHandler(async (req, res) =>
-  res.json(await ultimaConsolidacion(req.params.id)))
+export const ultima = asyncHandler(async (req, res) => {
+  await exigirProyectoDeCostos(req.user, req.params.id)
+  return res.json(await ultimaConsolidacion(req.params.id))
+})
 
 export const consolidar = asyncHandler(async (req, res) => {
+  await exigirProyectoDeCostos(req.user, req.params.id)
   const consolidacion = await consolidarProyecto(req.params.id, contexto(req))
   return res.status(201).json({ message: 'Costo consolidado', consolidacion })
 })

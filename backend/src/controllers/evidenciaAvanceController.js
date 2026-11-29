@@ -5,6 +5,7 @@ import {
   contenidoEvidencia,
   eliminarEvidencia,
 } from '../services/evidenciaAvanceService.js'
+import { exigirAccesoActividad, exigirAccesoEvidencia, alcanceDeRecientes } from '../services/accesoEvidenciaService.js'
 import { asyncHandler, contexto } from '../utils/http.js'
 
 /**
@@ -19,7 +20,8 @@ import { asyncHandler, contexto } from '../utils/http.js'
 
 export const listar = asyncHandler(async (req, res) => {
   if (req.query.recientes !== undefined) {
-    return res.json({ evidencias: await listarRecientes(req.query.recientes) })
+    const alcance = await alcanceDeRecientes(req.user)
+    return res.json({ evidencias: await listarRecientes(req.query.recientes, alcance) })
   }
   const actividadId = req.query.actividad_id
   if (!actividadId) {
@@ -27,15 +29,18 @@ export const listar = asyncHandler(async (req, res) => {
     error.statusCode = 400
     throw error
   }
+  await exigirAccesoActividad(req.user, actividadId)
   return res.json({ evidencias: await listarDeActividad(actividadId) })
 })
 
 export const subir = asyncHandler(async (req, res) => {
+  await exigirAccesoActividad(req.user, req.body?.actividad_id)
   const datos = await subirEvidencia(req.body?.actividad_id, req.body ?? {}, contexto(req))
   return res.status(201).json({ message: 'Evidencia adjuntada', evidencia: datos })
 })
 
 export const archivo = asyncHandler(async (req, res) => {
+  await exigirAccesoEvidencia(req.user, req.params.id)
   const { buffer, tipo, nombre } = await contenidoEvidencia(req.params.id)
   res.setHeader('Content-Type', tipo)
   res.setHeader('Content-Disposition', `inline; filename="${encodeURIComponent(nombre)}"`)
@@ -43,6 +48,7 @@ export const archivo = asyncHandler(async (req, res) => {
 })
 
 export const eliminar = asyncHandler(async (req, res) => {
+  await exigirAccesoEvidencia(req.user, req.params.id)
   const r = await eliminarEvidencia(req.params.id, contexto(req))
   return res.json({ message: 'Evidencia eliminada', ...r })
 })

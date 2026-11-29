@@ -213,7 +213,7 @@ export async function vencidos() {
   const [rows] = await pool.query(
     `SELECT ph.id, ph.fecha_estimada_devolucion, ph.herramienta_id, ph.proyecto_id,
             ph.trabajador_id,
-            h.codigo AS herramienta_codigo, h.nombre AS herramienta_nombre,
+            h.codigo_serial AS herramienta_codigo, h.nombre AS herramienta_nombre,
             p.nombre AS proyecto_nombre,
             TRIM(CONCAT(t.nombres, ' ', t.apellidos)) AS trabajador_nombre,
             t.email AS trabajador_email
