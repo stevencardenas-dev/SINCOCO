@@ -5,6 +5,7 @@ import { datos, sinVacios } from './recurso'
 export const reportesApi = {
   generar: (filtros) => datos(api.get('/reportes', { params: sinVacios(filtros) })),
   proyectos: () => datos(api.get('/reportes/proyectos')),
+  recursos: (tipo) => datos(api.get('/reportes/recursos', { params: { tipo } })),
   /** Devuelve el archivo como blob junto con su nombre. */
   exportar: async (filtros, formato) => {
     const res = await api.get('/reportes/exportar', {

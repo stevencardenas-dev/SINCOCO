@@ -1,73 +1,93 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { PrinterIcon } from '@heroicons/react/24/outline'
 import PageHeader from '../components/PageHeader.jsx'
+import AlertaFormulario from '../components/AlertaFormulario.jsx'
+import IconoCargando from '../components/IconoCargando.jsx'
 import { reportesApi } from '../services/reportes'
 import { descargarBlob } from '../lib/descargar.js'
 import { mensajeError } from '../lib/errores'
-import { fmtCOP, fmtFecha } from '../lib/format.js'
 
 /**
- * HU-25 · reportes exportables.
+ * HU-25 · reportes.
  *
- * Filtros por rango de fechas, proyecto y tipo de recurso; la tabla y los
- * totales se recalculan en el servidor. La exportación repite los filtros y la
- * fecha de generación en el encabezado del archivo (CSV o HTML imprimible).
+ * «Generar» crea el documento con los filtros elegidos y lo muestra tal como se
+ * imprimirá; desde esa vista previa se descarga en Excel, PDF o CSV. Si cambia un
+ * filtro, las descargas se bloquean hasta volver a generar, para que el archivo
+ * siempre coincida con lo que se ve.
  */
 const TIPOS = [
-  { valor: 'COSTOS', etiqueta: 'Costo consolidado' },
-  { valor: 'MATERIALES', etiqueta: 'Salidas de materiales' },
+  { valor: 'MATERIALES', etiqueta: 'Materiales' },
+  { valor: 'HERRAMIENTAS', etiqueta: 'Herramientas' },
+  { valor: 'PERSONAL', etiqueta: 'Personal' },
   { valor: 'SERVICIOS', etiqueta: 'Servicios externos' },
-  { valor: 'PERSONAL', etiqueta: 'Personal asignado' },
+  { valor: 'COSTOS', etiqueta: 'Costo consolidado' },
 ]
 
-const hoy = () => new Date().toISOString().slice(0, 10)
+const INICIALES = { tipo: 'MATERIALES', desde: '', hasta: '', proyecto_id: '', recurso_id: '' }
+const SIN_RECURSOS = { etiqueta: null, opciones: [] }
 
 export default function Reportes() {
-  const [filtros, setFiltros] = useState({ tipo: 'COSTOS', desde: '', hasta: '', proyecto_id: '' })
+  const [filtros, setFiltros] = useState(INICIALES)
   const [proyectos, setProyectos] = useState([])
-  const [reporte, setReporte] = useState(null)
-  const [cargando, setCargando] = useState(true)
+  const [recursos, setRecursos] = useState(SIN_RECURSOS)
+  const [generado, setGenerado] = useState(null) // { reporte, filtros }
+  const [cargando, setCargando] = useState(false)
   const [exportando, setExportando] = useState('')
   const [error, setError] = useState('')
+  const vista = useRef(null)
 
   useEffect(() => {
     reportesApi
       .proyectos()
       .then((r) => setProyectos(r.proyectos ?? []))
-      .catch(() => setProyectos([]))
+      .catch(() => setError('No se pudieron cargar los proyectos.'))
   }, [])
 
-  const cargar = () => {
-    setCargando(true)
-    setError('')
+  // Cada tipo trae su propio filtro: material, herramienta, trabajador o proveedor.
+  useEffect(() => {
+    let vigente = true
+    setRecursos(SIN_RECURSOS)
     reportesApi
-      .generar(filtros)
-      .then(setReporte)
-      .catch((err) => {
-        setError(mensajeError(err, 'No se pudo generar el reporte.'))
-        setReporte(null)
-      })
-      .finally(() => setCargando(false))
+      .recursos(filtros.tipo)
+      .then((r) => vigente && setRecursos(r))
+      .catch(() => vigente && setError('No se pudieron cargar las opciones del filtro.'))
+    return () => {
+      vigente = false
+    }
+  }, [filtros.tipo])
+
+  const cambiar = (campo, valor) =>
+    setFiltros((f) => ({ ...f, [campo]: valor, ...(campo === 'tipo' ? { recurso_id: '' } : {}) }))
+
+  const generar = async (e) => {
+    e.preventDefault()
+    setError('')
+    if (filtros.desde && filtros.hasta && filtros.desde > filtros.hasta) {
+      setError('La fecha «Desde» no puede ser posterior a «Hasta».')
+      return
+    }
+    setCargando(true)
+    try {
+      const reporte = await reportesApi.generar({ ...filtros, vista: 1 })
+      setGenerado({ reporte, filtros })
+    } catch (err) {
+      setGenerado(null)
+      setError(mensajeError(err, 'No se pudo generar el reporte.'))
+    } finally {
+      setCargando(false)
+    }
   }
 
-  useEffect(() => {
-    cargar()
-  }, [filtros.tipo, filtros.desde, filtros.hasta, filtros.proyecto_id])
-
-  const proyectoElegido = useMemo(
-    () => proyectos.find((p) => String(p.id) === String(filtros.proyecto_id)),
-    [proyectos, filtros.proyecto_id],
-  )
+  const cambiados = generado !== null && JSON.stringify(filtros) !== JSON.stringify(generado.filtros)
+  const sinDatos = generado !== null && generado.reporte.totales.filas === 0
+  const bloqueado = !generado || cambiados || sinDatos || exportando !== ''
 
   const exportar = async (formato) => {
     setExportando(formato)
     setError('')
     try {
-      const { blob, nombre } = await reportesApi.exportar(filtros, formato)
-      if (formato === 'html') {
-        window.open(URL.createObjectURL(blob), '_blank')
-      } else {
-        descargarBlob(blob, nombre)
-      }
+      const { blob, nombre } = await reportesApi.exportar(generado.filtros, formato)
+      descargarBlob(blob, nombre)
     } catch (err) {
       setError(mensajeError(err, 'No se pudo exportar el reporte.'))
     } finally {
@@ -75,190 +95,80 @@ export default function Reportes() {
     }
   }
 
-  const cambiar = (campo, valor) => setFiltros((f) => ({ ...f, [campo]: valor }))
+  // El marco crece hasta el alto del documento para no tener dos barras de desplazamiento.
+  const ajustarAlto = () => {
+    const marco = vista.current
+    if (marco?.contentDocument) marco.style.height = `${marco.contentDocument.documentElement.scrollHeight + 4}px`
+  }
+
+  const selector = (id, etiqueta, campo, opciones, todos) => (
+    <div>
+      <label htmlFor={id} className="label">{etiqueta}</label>
+      <select id={id} className="input" value={filtros[campo]} onChange={(e) => cambiar(campo, e.target.value)}>
+        {todos && <option value="">{todos}</option>}
+        {opciones.map((o) => (
+          <option key={o.valor} value={o.valor}>{o.etiqueta}</option>
+        ))}
+      </select>
+    </div>
+  )
 
   return (
     <div className="space-y-4">
-      <PageHeader
-        title="Reportes"
-        descripcion="Operación por proyecto y periodo, exportable a Excel o documento imprimible"
-      />
+      <PageHeader title="Reportes" subtitle="Genere el documento por proyecto, periodo y recurso, y expórtelo a Excel, PDF o CSV" />
 
-      <form
-        className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-5"
-        onSubmit={(e) => {
-          e.preventDefault()
-          cargar()
-        }}
-      >
-        <div>
-          <label htmlFor="rep-tipo" className="label">
-            Tipo de recurso
-          </label>
-          <select id="rep-tipo" className="input" value={filtros.tipo} onChange={(e) => cambiar('tipo', e.target.value)}>
-            {TIPOS.map((t) => (
-              <option key={t.valor} value={t.valor}>
-                {t.etiqueta}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="rep-desde" className="label">
-            Desde
-          </label>
-          <input
-            id="rep-desde"
-            type="date"
-            className="input"
-            max={filtros.hasta || hoy()}
-            value={filtros.desde}
-            onChange={(e) => cambiar('desde', e.target.value)}
-          />
-        </div>
-        <div>
-          <label htmlFor="rep-hasta" className="label">
-            Hasta
-          </label>
-          <input
-            id="rep-hasta"
-            type="date"
-            className="input"
-            min={filtros.desde || undefined}
-            max={hoy()}
-            value={filtros.hasta}
-            onChange={(e) => cambiar('hasta', e.target.value)}
-          />
-        </div>
-        <div>
-          <label htmlFor="rep-proyecto" className="label">
-            Proyecto
-          </label>
-          <select
-            id="rep-proyecto"
-            className="input"
-            value={filtros.proyecto_id}
-            onChange={(e) => cambiar('proyecto_id', e.target.value)}
-          >
-            <option value="">Todos</option>
-            {proyectos.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.codigo} · {p.nombre}
-              </option>
-            ))}
-          </select>
-        </div>
+      <form onSubmit={generar} className="card grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        {selector('rep-tipo', 'Tipo de recurso', 'tipo', TIPOS)}
+        {['desde', 'hasta'].map((campo) => (
+          <div key={campo}>
+            <label htmlFor={`rep-${campo}`} className="label">{campo === 'desde' ? 'Desde' : 'Hasta'}</label>
+            <input id={`rep-${campo}`} type="date" className="input" value={filtros[campo]} onChange={(e) => cambiar(campo, e.target.value)} />
+          </div>
+        ))}
+        {selector('rep-proyecto', 'Proyecto', 'proyecto_id', proyectos.map((p) => ({ valor: String(p.id), etiqueta: `${p.codigo} · ${p.nombre}` })), 'Todos')}
+        {recursos.etiqueta &&
+          selector('rep-recurso', recursos.etiqueta, 'recurso_id', recursos.opciones.map((o) => ({ valor: String(o.id), etiqueta: o.nombre })), 'Todos')}
         <div className="flex items-end">
-          <button type="submit" className="btn-primary w-full justify-center">
-            Generar
+          <button type="submit" className="btn-primary w-full justify-center" disabled={cargando}>
+            {cargando ? 'Generando…' : 'Generar'}
           </button>
         </div>
       </form>
 
-      {error && (
-        <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 ring-1 ring-rose-200">
-          {error}
+      {error && <AlertaFormulario mensaje={error} />}
+      {cambiados && <AlertaFormulario tipo="aviso" mensaje="Los filtros cambiaron: pulse «Generar» para actualizar el documento." />}
+
+      {cargando && (
+        <p className="card flex items-center gap-3 px-5 py-6 text-sm text-slate-500">
+          <IconoCargando /> Generando reporte…
         </p>
       )}
 
-      {reporte && (
-        <div className="card p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
-            <div>
-              <h2 className="titulo-seccion">
-                {reporte.filtros.etiquetaTipo}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {reporte.filtros.desde || 'sin fecha inicial'} → {reporte.filtros.hasta || 'sin fecha final'} ·{' '}
-                {proyectoElegido ? `${proyectoElegido.codigo} · ${proyectoElegido.nombre}` : 'todos los proyectos'} ·
-                generado el {fmtFecha(reporte.generado_en)}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                className="btn-ghost text-xs"
-                onClick={() => exportar('csv')}
-                disabled={exportando !== ''}
-              >
-                {exportando === 'csv' ? 'Exportando…' : 'Exportar CSV'}
-              </button>
-              <button
-                type="button"
-                className="btn-ghost text-xs"
-                onClick={() => exportar('xls')}
-                disabled={exportando !== ''}
-              >
-                {exportando === 'xls' ? 'Exportando…' : 'Exportar Excel'}
-              </button>
-              <button
-                type="button"
-                className="btn-ghost text-xs"
-                onClick={() => exportar('html')}
-                disabled={exportando !== ''}
-              >
-                {exportando === 'html' ? 'Abriendo…' : 'PDF / imprimir'}
-              </button>
-            </div>
-          </div>
+      {!generado && !cargando && <p className="card estado-vacio">Elija los filtros y pulse «Generar».</p>}
 
-          <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-            <div>
-              <dt className="label">Filas</dt>
-              <dd className="font-semibold tabular-nums text-slate-800">{reporte.totales.filas}</dd>
-            </div>
-            <div>
-              <dt className="label">Cantidad</dt>
-              <dd className="font-semibold tabular-nums text-slate-800">{reporte.totales.cantidad}</dd>
-            </div>
-            <div>
-              <dt className="label">Monto</dt>
-              <dd className="font-semibold tabular-nums text-slate-800">{fmtCOP(reporte.totales.monto)}</dd>
-            </div>
-          </dl>
-
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 text-left tabla-cabecera">
-                  {reporte.columnas.map((c) => (
-                    <th key={c.clave} className="px-3 py-2 font-semibold">
-                      {c.titulo}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {cargando ? (
-                  <tr>
-                    <td colSpan={reporte.columnas.length} className="px-3 py-6 text-center text-slate-500">
-                      Generando reporte…
-                    </td>
-                  </tr>
-                ) : reporte.filas.length === 0 ? (
-                  <tr>
-                    <td colSpan={reporte.columnas.length} className="px-3 py-6 text-center text-slate-500">
-                      Sin datos para los filtros elegidos.
-                    </td>
-                  </tr>
-                ) : (
-                  reporte.filas.map((f, i) => (
-                    <tr key={`${f.fecha}-${f.proyecto_codigo}-${i}`} className="border-b border-slate-100">
-                      <td className="px-3 py-2 tabular-nums text-slate-600">{f.fecha}</td>
-                      <td className="px-3 py-2 font-mono text-xs text-slate-500">{f.proyecto_codigo}</td>
-                      <td className="px-3 py-2 text-slate-800">{f.proyecto}</td>
-                      <td className="px-3 py-2 text-slate-600">{f.detalle}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-slate-700">{f.cantidad}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-slate-700">
-                        {f.monto === '' || f.monto === null ? '—' : fmtCOP(f.monto)}
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
+      {generado && !cargando && (
+        <section className="space-y-3">
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" className="btn-ghost text-xs" onClick={() => exportar('xls')} disabled={bloqueado}>
+              {exportando === 'xls' ? 'Exportando…' : 'Exportar Excel'}
+            </button>
+            <button type="button" className="btn-ghost text-xs" onClick={() => vista.current?.contentWindow?.print()} disabled={bloqueado}>
+              <PrinterIcon className="h-4 w-4" aria-hidden="true" /> PDF / imprimir
+            </button>
+            <button type="button" className="btn-ghost text-xs" onClick={() => exportar('csv')} disabled={bloqueado}>
+              {exportando === 'csv' ? 'Exportando…' : 'Exportar CSV'}
+            </button>
           </div>
-        </div>
+          {/* Sin `allow-scripts`: el documento se muestra e imprime, pero no ejecuta nada. */}
+          <iframe
+            ref={vista}
+            title="Vista previa del reporte"
+            sandbox="allow-same-origin allow-modals"
+            srcDoc={generado.reporte.html}
+            onLoad={ajustarAlto}
+            className="card min-h-[420px] w-full"
+          />
+        </section>
       )}
     </div>
   )
