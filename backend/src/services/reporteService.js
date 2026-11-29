@@ -1,5 +1,6 @@
 import * as repo from '../repositories/reporteRepository.js'
 import * as usuarioRepository from '../repositories/usuarioRepository.js'
+import { alcanceDeUsuario } from './accesoService.js'
 import { AppError } from '../utils/AppError.js'
 
 /**
@@ -112,7 +113,11 @@ export function normalizarFiltros(filtros = {}) {
   return normalizados
 }
 
-export const proyectos = () => repo.proyectosParaFiltro()
+/** HU-16 / HU-39: en costos, panel y reportes el gerente ve solo sus proyectos. */
+const alcanceDeReportes = (usuario) =>
+  usuario?.id ? alcanceDeUsuario(usuario, { soloPropios: usuario.rol === 'GERENTE' }) : null
+
+export const proyectos = async (usuario = null) => repo.proyectosParaFiltro(await alcanceDeReportes(usuario))
 
 /** Opciones del filtro propio del tipo (materiales, herramientas, trabajadores o proveedores). */
 export async function recursos(tipo) {
@@ -135,12 +140,13 @@ function agrupar(filas, total) {
 export async function generar(filtrosEntrada = {}, usuario = null) {
   const filtros = normalizarFiltros(filtrosEntrada)
   const definicion = DEFINICIONES[filtros.tipo]
-  const crudas = await repo[definicion.consulta](filtros)
+  const alcance = await alcanceDeReportes(usuario)
+  const crudas = await repo[definicion.consulta](alcance && !alcance.total ? { ...filtros, alcance } : filtros)
   const numericas = definicion.columnas.filter((c) => c.formato === 'numero' || c.formato === 'pesos').map((c) => c.clave)
   const filas = crudas.map((f) => ({ ...f, ...Object.fromEntries(numericas.map((k) => [k, numero(f[k])])) }))
 
   const proyecto = filtros.proyecto_id
-    ? (await repo.proyectosParaFiltro()).find((p) => Number(p.id) === filtros.proyecto_id)
+    ? (await repo.proyectosParaFiltro(alcance)).find((p) => Number(p.id) === filtros.proyecto_id)
     : null
   const elegido = filtros.recurso_id
     ? (await repo.recursos(filtros.tipo)).find((r) => Number(r.id) === filtros.recurso_id)
