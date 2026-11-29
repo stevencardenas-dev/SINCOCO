@@ -566,9 +566,13 @@ export default function PlanProyecto() {
         title={proyecto ? proyecto.nombre : `Proyecto #${id}`}
         subtitle={proyecto ? `${proyecto.codigo} · ${fmtFecha(proyecto.fecha_inicio_programada)} — ${fmtFecha(proyecto.fecha_fin_programada)}` : 'Plan de trabajo'}
       >
-        {proyecto?.activo !== 0 && puede('proyectos.editar') && ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO'].includes(proyecto?.estado) && (
+        {proyecto?.activo !== 0 && puede('proyectos.cambiar_estado') && ['PLANIFICACION', 'EN_EJECUCION', 'PAUSADO'].includes(proyecto?.estado) && (
           <button type="button" className="btn-ghost" onClick={() => setEstadoAbierto(true)}>
-            {proyecto.estado === 'PAUSADO' ? 'Reanudar o finalizar' : 'Congelar o finalizar'}
+            {proyecto.estado === 'PLANIFICACION'
+              ? 'Iniciar ejecución'
+              : proyecto.estado === 'PAUSADO'
+                ? 'Reanudar o finalizar'
+                : 'Congelar o finalizar'}
           </button>
         )}
         {proyecto?.activo !== 0 && proyecto?.activo !== false && puede('proyectos.editar') && (

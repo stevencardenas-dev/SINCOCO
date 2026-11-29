@@ -49,6 +49,32 @@ export async function solicitudesPendientes(proyectoId) {
 }
 
 /**
+ * Lo que impide finalizar, uno por uno: `{ tipo, referencia, detalle }`. Usa las
+ * mismas condiciones que los conteos de arriba.
+ */
+export async function detallePendientes(proyectoId) {
+  const [rows] = await pool.query(
+    `SELECT 'Préstamo vigente' AS tipo, h.codigo_serial AS referencia,
+            CONCAT(h.nombre, ' · ', t.nombres, ' ', t.apellidos) AS detalle
+       FROM prestamos_herramientas p
+       JOIN herramientas h ON h.id = p.herramienta_id
+       JOIN trabajadores t ON t.id = p.trabajador_id
+      WHERE p.proyecto_id = ? AND p.fecha_real_devolucion IS NULL AND p.estado_prestamo <> 'DEVUELTO'
+     UNION ALL
+     SELECT 'Solicitud de materiales', m.codigo, REPLACE(m.estado, '_', ' ')
+       FROM solicitudes_materiales m
+      WHERE m.proyecto_id = ? AND m.estado IN ('PENDIENTE', 'APROBADA', 'APROBADA_PARCIAL', 'DESPACHADA_PARCIAL')
+     UNION ALL
+     SELECT 'Solicitud de herramienta', s.codigo, CONCAT(h.nombre, ' · ', s.estado)
+       FROM solicitudes_herramientas s
+       JOIN herramientas h ON h.id = s.herramienta_id
+      WHERE s.proyecto_id = ? AND s.estado IN ('PENDIENTE', 'APROBADA')`,
+    [proyectoId, proyectoId, proyectoId],
+  )
+  return rows
+}
+
+/**
  * Marca el proyecto con su estado final y cierra sus asignaciones vigentes con la
  * fecha fin real, en una sola transacción: o quedan las dos cosas o ninguna.
  * Devuelve cuántas asignaciones se cerraron.

@@ -26,6 +26,7 @@ mock.module('../src/repositories/proyectoEstadoRepository.js', {
     },
     prestamosVigentes: async () => estado.prestamos,
     solicitudesPendientes: async () => estado.solicitudes,
+    detallePendientes: async () => [{ tipo: 'Solicitud de materiales', referencia: 'SM-0001', detalle: 'PENDIENTE' }],
     finalizarConAsignaciones: async (_id, nuevo) => {
       estado.proyecto.estado = nuevo
       return estado.cerradas
@@ -167,6 +168,16 @@ describe('finalizar', () => {
       () => finalizarProyecto(4, { motivo: 'Cierre del proyecto' }, {}),
       (e) => e.statusCode === 409 && /solicitudes|materiales/.test(e.message),
     )
+  })
+
+  test('el rechazo por pendientes los lista y no cambia el estado', async () => {
+    estado.solicitudes = { materiales: 1, herramientas: 0 }
+    await assert.rejects(
+      () => finalizarProyecto(4, { motivo: 'Cierre del proyecto' }, {}),
+      (e) => e.extra?.codigo === 'PENDIENTES_POR_RESOLVER' && e.extra.pendientes[0].referencia === 'SM-0001',
+    )
+    assert.equal(estado.proyecto.estado, 'EN_EJECUCION')
+    assert.equal(estado.consolidaciones.length, 0)
   })
 
   test('finalizar es irreversible: no se puede volver a cambiar', async () => {
