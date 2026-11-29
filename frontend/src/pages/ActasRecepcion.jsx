@@ -92,6 +92,12 @@ export default function ActasRecepcion({ pestanas }) {
   const firmar = async () => {
     setErrorForm('')
     setCampoForm(null)
+    const sinCantidad = detalle.detalles.find((l) => String(cantidades[l.id] ?? '').trim() === '')
+    if (sinCantidad) {
+      setErrorForm(`Indique la cantidad recibida de ${sinCantidad.material}.`)
+      setCampoForm(`cantidad_${sinCantidad.id}`)
+      return
+    }
     const faltante = detalle.detalles.find(
       (l) => difiere(l) && !String(observaciones[l.id] ?? '').trim(),
     )
@@ -125,7 +131,8 @@ export default function ActasRecepcion({ pestanas }) {
     }
   }
 
-  const firmable = detalle?.estado === 'PENDIENTE' && puedeFirmar
+  // `puede_firmar` lo decide el backend: destinatario o maestro responsable.
+  const firmable = detalle?.estado === 'PENDIENTE' && puedeFirmar && detalle.puede_firmar
 
   return (
     <div className="space-y-6">
@@ -212,7 +219,7 @@ export default function ActasRecepcion({ pestanas }) {
                       onClick={() => abrir(a)}
                       aria-label={`Revisar el acta ${a.comprobante}`}
                     >
-                      {a.pendiente && puedeFirmar ? (
+                      {a.pendiente && puedeFirmar && a.puede_firmar ? (
                         <><PencilSquareIcon className="h-4 w-4" /> Revisar y firmar</>
                       ) : (
                         <><ClipboardDocumentCheckIcon className="h-4 w-4" /> Ver acta</>

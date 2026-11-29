@@ -215,7 +215,7 @@ export async function obtenerIndicadores(filtros = {}, usuario = null) {
     if (alcance.total || deProyectoVisible) return true
     // Al gerente le siguen llegando las alertas que no son de ningún proyecto (inventario).
     if (usuario?.rol === 'GERENTE' && a.proyecto_id === null) return true
-    if (veInventario && (a.proyecto_id === null || a.tabla_referencia === 'solicitudes_materiales')) return true
+    if (veInventario && (a.proyecto_id === null || ['solicitudes_materiales', 'actas_recepcion'].includes(a.tabla_referencia))) return true
     return veHerramientas && a.tabla_referencia === 'prestamos_herramientas'
   }
   const alertas = (await dashboardRepository.alertasSinAtender()).filter(relevante)
