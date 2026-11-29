@@ -10,9 +10,10 @@ import { pool } from '../db/pool.js'
 /** Último corte de avance de la actividad (donde se cuelga la evidencia nueva). */
 export async function ultimoSeguimiento(actividadId) {
   const [rows] = await pool.query(
-    `SELECT s.id, s.actividad_id, s.fecha_registro, a.nombre AS actividad_nombre, a.proyecto_id
+    `SELECT s.id, s.actividad_id, s.fecha_registro, a.nombre AS actividad_nombre, ep.proyecto_id
        FROM seguimiento_avance s
        JOIN actividades a ON a.id = s.actividad_id
+       JOIN etapas_proyecto ep ON ep.id = a.etapa_id
       WHERE s.actividad_id = ?
       ORDER BY s.id DESC
       LIMIT 1`,
@@ -68,7 +69,8 @@ export async function recientes(limite = 6) {
        FROM evidencias_avance e
        JOIN seguimiento_avance s ON s.id = e.seguimiento_id
        JOIN actividades a ON a.id = s.actividad_id
-       JOIN proyectos p ON p.id = a.proyecto_id
+       JOIN etapas_proyecto ep ON ep.id = a.etapa_id
+       JOIN proyectos p ON p.id = ep.proyecto_id
        JOIN usuarios u ON u.id = s.registrado_por_usuario_id
       WHERE e.activo = 1
       ORDER BY e.subido_en DESC, e.id DESC
@@ -81,10 +83,11 @@ export async function recientes(limite = 6) {
 export async function obtener(id) {
   const [rows] = await pool.query(
     `SELECT e.id, e.nombre_archivo, e.tipo_archivo, e.archivo, e.tamano_bytes,
-            s.actividad_id, a.proyecto_id
+            s.actividad_id, ep.proyecto_id
        FROM evidencias_avance e
        JOIN seguimiento_avance s ON s.id = e.seguimiento_id
        JOIN actividades a ON a.id = s.actividad_id
+       JOIN etapas_proyecto ep ON ep.id = a.etapa_id
       WHERE e.id = ? AND e.activo = 1
       LIMIT 1`,
     [id],

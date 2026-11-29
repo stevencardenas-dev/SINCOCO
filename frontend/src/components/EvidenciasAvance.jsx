@@ -1,6 +1,6 @@
 import ConfirmarEliminar from './ConfirmarEliminar.jsx'
 import { useEffect, useState } from 'react'
-import { evidenciasApi, archivoABase64 } from '../services/evidencias'
+import { evidenciasApi, archivoABase64, abrirEvidencia } from '../services/evidencias'
 import { mensajeError } from '../lib/errores'
 import { fmtFechaHora } from '../lib/format.js'
 
@@ -119,14 +119,13 @@ export default function EvidenciasAvance({ actividadId, onCambio }) {
           {evidencias.map((e) => (
             <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
               <div className="min-w-0">
-                <a
-                  href={evidenciasApi.urlArchivo(e.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="truncate font-medium text-brand-700 hover:underline"
+                <button
+                  type="button"
+                  onClick={() => abrirEvidencia(e.id).catch((err) => setError(mensajeError(err, 'No se pudo abrir el archivo.')))}
+                  className="max-w-full truncate text-left font-medium text-brand-700 hover:underline"
                 >
                   {e.nombre_archivo}
-                </a>
+                </button>
                 <p className="text-xs text-slate-500">
                   {e.categoria ?? 'FOTO'} · {peso(e.tamano_bytes)} · {e.subido_por} · {fmtFechaHora(e.subido_en)}
                 </p>
