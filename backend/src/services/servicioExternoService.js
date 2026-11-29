@@ -6,6 +6,7 @@ import { alcanceDeUsuario, verificarAccesoProyecto } from './accesoService.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { aFechaDia } from '../utils/fechas.js'
 import { AppError } from '../utils/AppError.js'
+import { verificarProyectoOperable } from './proyectoEstadoService.js'
 
 /**
  * HU-28: servicios externos contratados. Cada servicio queda ligado a un
@@ -196,6 +197,9 @@ export async function autorizarServicio(id, body = {}, ctx = {}) {
     )
   }
 
+  // HU-38: autorizar suma el valor a los costos; no se permite en un proyecto no operable.
+  await verificarProyectoOperable(servicio.proyecto_id)
+
   const observacion = body.observacion ? String(body.observacion).trim() : null
   const aplicado = await servicioExternoRepository.decidirAutorizacion(id, {
     estado: 'AUTORIZADA',
@@ -268,6 +272,9 @@ export async function reajustarValor(id, body = {}, ctx = {}) {
       'autorizacion_estado',
     )
   }
+  // HU-38: un valor que quepa en el presupuesto quedaría contratado: mismo bloqueo que autorizar.
+  await verificarProyectoOperable(servicio.proyecto_id)
+
   const valor = Number(body.valor_contratado)
   if (!Number.isFinite(valor) || valor <= 0) {
     throw new AppError('El valor contratado debe ser mayor que 0', 400, 'valor_contratado')

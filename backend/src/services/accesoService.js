@@ -7,6 +7,7 @@ import { rolTienePermiso } from '../middleware/permisos.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { aFechaDia } from '../utils/fechas.js'
 import { AppError } from '../utils/AppError.js'
+import { verificarProyectoOperable } from './proyectoEstadoService.js'
 
 /**
  * Gestión de acceso a proyectos y actividades (RBAC).
@@ -291,6 +292,13 @@ export async function actualizarAsignacion(id, cambios = {}, ctx = {}) {
 
   if (Object.keys(campos).length === 0) {
     throw new AppError('No hay campos que actualizar', 400)
+  }
+
+  // HU-38: alargar la fecha fin equivale a extender la asignación; no se permite en un proyecto no operable.
+  const finActual = actual.fecha_fin_programada ? aFechaDia(actual.fecha_fin_programada) : null
+  const finNueva = campos.fecha_fin_programada
+  if (finActual && finNueva !== undefined && (finNueva === null || aFechaDia(finNueva) > finActual)) {
+    await verificarProyectoOperable(actual.proyecto_id)
   }
 
   await asignacionRepository.update(id, campos)
