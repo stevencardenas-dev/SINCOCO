@@ -80,6 +80,7 @@ describe('subir evidencia', () => {
     const r = await subirEvidencia(5, { nombre_archivo: 'foto.png', tipo_archivo: 'image/png', contenido: PNG }, { usuarioId: 2 })
     assert.equal(r.tipo_archivo, 'image/png')
     assert.equal(estado.filas[0].seguimiento_id, 12)
+    assert.equal(estado.filas[0].subido_por_usuario_id, 2)
     assert.equal(estado.filas[0].ruta_archivo, `/api/evidencias/${r.id}/archivo`)
     assert.equal(estado.bitacora[0].accion, 'SUBIR')
   })

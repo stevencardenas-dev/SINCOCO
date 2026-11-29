@@ -97,6 +97,7 @@ export async function subirEvidencia(actividadId, body = {}, ctx = {}) {
     categoria,
     archivo: crudo,
     tamano_bytes: tamano,
+    subido_por_usuario_id: ctx.usuarioId,
   })
   await repo.actualizarRuta(evidenciaId, `/api/evidencias/${evidenciaId}/archivo`)
 
