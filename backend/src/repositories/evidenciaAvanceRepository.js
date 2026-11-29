@@ -25,8 +25,9 @@ export async function ultimoSeguimiento(actividadId) {
 export async function crear(datos) {
   const [r] = await pool.query(
     `INSERT INTO evidencias_avance
-       (seguimiento_id, nombre_archivo, ruta_archivo, tipo_archivo, categoria, archivo, tamano_bytes)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (seguimiento_id, nombre_archivo, ruta_archivo, tipo_archivo, categoria, archivo, tamano_bytes,
+        subido_por_usuario_id)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       datos.seguimiento_id,
       datos.nombre_archivo,
@@ -35,6 +36,7 @@ export async function crear(datos) {
       datos.categoria ?? null,
       datos.archivo ?? null,
       datos.tamano_bytes ?? null,
+      datos.subido_por_usuario_id ?? null,
     ],
   )
   return r.insertId
@@ -47,12 +49,15 @@ export async function actualizarRuta(id, ruta) {
 const CAMPOS = `e.id, e.seguimiento_id, e.nombre_archivo, e.ruta_archivo, e.tipo_archivo,
                 e.categoria, e.tamano_bytes, e.subido_en`
 
+// Autor de la evidencia; las anteriores a esa columna caen en quien registró el corte.
+const AUTOR = 'JOIN usuarios u ON u.id = COALESCE(e.subido_por_usuario_id, s.registrado_por_usuario_id)'
+
 export async function listarPorActividad(actividadId) {
   const [rows] = await pool.query(
     `SELECT ${CAMPOS}, s.fecha_registro, s.porcentaje_nuevo, u.username AS subido_por
        FROM evidencias_avance e
        JOIN seguimiento_avance s ON s.id = e.seguimiento_id
-       JOIN usuarios u ON u.id = s.registrado_por_usuario_id
+       ${AUTOR}
       WHERE s.actividad_id = ? AND e.activo = 1
       ORDER BY e.subido_en DESC, e.id DESC`,
     [actividadId],
@@ -79,7 +84,7 @@ export async function recientes(limite = 6, alcance = null) {
        JOIN actividades a ON a.id = s.actividad_id
        JOIN etapas_proyecto ep ON ep.id = a.etapa_id
        JOIN proyectos p ON p.id = ep.proyecto_id
-       JOIN usuarios u ON u.id = s.registrado_por_usuario_id
+       ${AUTOR}
       WHERE ${condiciones.join(' AND ')}
       ORDER BY e.subido_en DESC, e.id DESC
       LIMIT ?`,
