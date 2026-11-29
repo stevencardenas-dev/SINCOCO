@@ -19,6 +19,8 @@ const llamadas = []
 mock.module('../src/repositories/reporteRepository.js', {
   namedExports: {
     proyectosParaFiltro: async () => [{ id: 1, codigo: 'SEED-P01', nombre: 'Los Álamos' }],
+    recursos: async () => [{ id: 7, nombre: 'CEM-01 · Cemento gris' }],
+    herramientas: async (f) => (llamadas.push(['HERRAMIENTAS', f]), []),
     materiales: async (f) => (llamadas.push(['MATERIALES', f]), filas.MATERIALES),
     servicios: async (f) => (llamadas.push(['SERVICIOS', f]), filas.SERVICIOS),
     personal: async (f) => (llamadas.push(['PERSONAL', f]), filas.PERSONAL),
@@ -78,8 +80,8 @@ describe('exportación', () => {
     const csv = aCsv(r)
     assert.match(csv, /Reporte: Costo consolidado/)
     assert.match(csv, /Desde: 2026-11-01 · Hasta: 2026-11-30/)
-    assert.match(csv, /"Detalle";"Cantidad";"Monto"/)
-    assert.match(csv, /950,75/)
+    assert.match(csv, /"Presupuesto";"Materiales";"Servicios";"Órdenes de compra";"Costo real"/)
+    assert.match(csv, /"950,75"/)
     assert.match(csv, /Total filas: 1/)
   })
 
@@ -104,5 +106,31 @@ describe('exportación', () => {
     assert.match(r.nombre, /\.html$/)
     assert.match(r.tipo, /text\/html/)
     assert.match(r.contenido, /<!doctype html>/)
+  })
+})
+
+describe('filtro propio y encabezado', () => {
+  test('el filtro del recurso llega al repositorio y su nombre al encabezado', async () => {
+    const r = await generar({ tipo: 'MATERIALES', proyecto_id: '1', recurso_id: '7' })
+    assert.equal(llamadas[0][1].recurso_id, 7)
+    for (const salida of [aCsv(r), aHtml(r)]) {
+      assert.match(salida, /Proyecto: SEED-P01 · Los Álamos/)
+      assert.match(salida, /Material: CEM-01 · Cemento gris/)
+    }
+  })
+
+  test('herramientas es un tipo válido y costos ignora el filtro de recurso', async () => {
+    await generar({ tipo: 'HERRAMIENTAS' })
+    assert.equal(llamadas[0][0], 'HERRAMIENTAS')
+    assert.equal(normalizarFiltros({ tipo: 'COSTOS', recurso_id: '7' }).recurso_id, undefined)
+  })
+
+  test('el CSV neutraliza fórmulas y la vista previa no imprime sola', async () => {
+    filas.PERSONAL = [{ proyecto_codigo: 'P', proyecto: '=1+1', trabajador: '<b>x</b>' }]
+    const r = await generar({ tipo: 'PERSONAL' })
+    assert.match(aCsv(r), /"'=1\+1"/)
+    const html = aHtml(r, { imprimir: false })
+    assert.doesNotMatch(html, /<script>|<b>x<\/b>/)
+    filas.PERSONAL = []
   })
 })
