@@ -108,9 +108,12 @@ export async function resumenCostos({ estado = '' } = {}) {
  * Devuelve el detalle de cada corte para que el proceso que la invoca lo
  * registre en su log.
  */
-export async function consolidarTodos(ctx = {}) {
+export async function consolidarTodos(ctx = {}, { soloVencidos = false } = {}) {
   const proyectos = await repo.resumenPorProyecto({})
-  const pendientes = proyectos.filter((p) => !['FINALIZADO', 'CANCELADO'].includes(p.estado))
+  const vencido = (p) => !p.consolidado_en || Date.now() - new Date(p.consolidado_en) >= CADA_DIA
+  const pendientes = proyectos.filter(
+    (p) => !['FINALIZADO', 'CANCELADO'].includes(p.estado) && (!soloVencidos || vencido(p)),
+  )
   const resultados = []
   for (const p of pendientes) {
     resultados.push(await consolidarProyecto(p.id, ctx))
@@ -118,13 +121,19 @@ export async function consolidarTodos(ctx = {}) {
   return { consolidados: resultados.length, resultados }
 }
 
-const CADA_DIA = 24 * 60 * 60 * 1000
+const CADA_HORA = 60 * 60 * 1000
+const CADA_DIA = 24 * CADA_HORA
 
-/** HU-15 · criterio 3: corte diario de costos de todos los proyectos vigentes. */
+/**
+ * HU-15 · criterio 3: un corte diario por proyecto vigente. Revisa al arrancar y
+ * cada hora quién lleva más de un día sin consolidar, así los reinicios del
+ * servidor no aplazan el corte ni lo repiten.
+ */
 export function programarConsolidacionDiaria() {
   const consolidar = () =>
-    consolidarTodos()
-      .then((r) => console.log(`Consolidación programada: ${r.consolidados} proyectos`))
+    consolidarTodos({}, { soloVencidos: true })
+      .then((r) => { if (r.consolidados > 0) console.log(`Consolidación programada: ${r.consolidados} proyectos`) })
       .catch((err) => console.error('consolidación programada de costos:', err.message))
-  return setInterval(consolidar, CADA_DIA).unref()
+  consolidar()
+  return setInterval(consolidar, CADA_HORA).unref()
 }
