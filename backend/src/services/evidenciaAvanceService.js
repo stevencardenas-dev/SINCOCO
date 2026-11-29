@@ -116,8 +116,8 @@ export async function listarDeActividad(actividadId) {
   return filas.map((f) => ({ ...f, url: f.ruta_archivo }))
 }
 
-export function listarRecientes(limite = 6) {
-  return repo.recientes(Math.min(Math.max(Number(limite) || 6, 1), 20))
+export function listarRecientes(limite = 6, alcance = null) {
+  return repo.recientes(Math.min(Math.max(Number(limite) || 6, 1), 20), alcance)
 }
 
 /** Contenido del archivo para descargarlo o mostrarlo. */
