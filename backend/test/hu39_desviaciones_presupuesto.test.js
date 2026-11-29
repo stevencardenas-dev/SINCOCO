@@ -154,3 +154,19 @@ describe('listarDesviaciones', () => {
     assert.deepEqual(r.proyectos, [])
   })
 })
+
+describe('datos del último corte', () => {
+  test('la última consolidación es la más reciente, aunque las fechas lleguen como Date', async () => {
+    estado.filas = ['2026-11-28T10:00:00Z', '2026-12-04T10:00:00Z', '2026-11-30T10:00:00Z']
+      .map((f, i) => fila({ id: i + 1, consolidado_en: new Date(f) }))
+    const r = await listarDesviaciones()
+    assert.equal(new Date(r.ultima_consolidacion).toISOString(), '2026-12-04T10:00:00.000Z')
+  })
+
+  test('el presupuesto mostrado es el del corte, no el editado después', async () => {
+    estado.filas = [fila({ presupuesto_inicial: '9999.00', presupuesto_consolidado: '1000.00', consolidado_por: 'admin' })]
+    const [p] = (await listarDesviaciones()).proyectos
+    assert.equal(p.presupuesto_inicial, 1000)
+    assert.equal(p.consolidado_por, 'admin')
+  })
+})
