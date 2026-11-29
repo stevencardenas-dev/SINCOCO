@@ -5,9 +5,7 @@ import AlertaFormulario from '../components/AlertaFormulario.jsx'
 import FiltrosDesplegable from '../components/FiltrosDesplegable.jsx'
 import IconoCargando from '../components/IconoCargando.jsx'
 import NombreProyecto from '../components/NombreProyecto.jsx'
-import StatCard from '../components/StatCard.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
-import { BanknotesIcon, CalculatorIcon, ClockIcon, ExclamationTriangleIcon } from '@heroicons/react/24/outline'
 import { costosApi } from '../services/costos'
 import { useRecurso } from '../hooks/useRecurso'
 import { useFiltros } from '../hooks/useFiltros'
@@ -38,8 +36,6 @@ const SEMAFORO = {
 }
 
 const SIN_FILTROS = { buscar: '', estado: '', semaforo: '' }
-
-const sumar = (filas, campo) => filas.reduce((s, p) => s + Number(p[campo] ?? 0), 0)
 
 /** Desglose del corte: cuánto pesa cada fuente y la diferencia contra el presupuesto. */
 function Desglose({ proyecto: p }) {
@@ -119,8 +115,6 @@ export default function Costos() {
       (!filtros.estado || p.estado === filtros.estado) &&
       (!filtros.semaforo || p.semaforo === filtros.semaforo),
   )
-  const conDatos = proyectos.filter((p) => !p.sin_datos)
-  const enAlerta = conDatos.filter((p) => p.semaforo === 'ADVERTENCIA' || p.semaforo === 'CRITICA').length
   const ultima = costos.datos?.ultima_consolidacion
 
   const opciones = (id, etiqueta, campo, valores, todos) => (
@@ -137,7 +131,7 @@ export default function Costos() {
     <div>
       <label htmlFor={id} className="label">{etiqueta}</label>
       <input
-        id={id} type="number" min="0" step="1" className="input tabular-nums"
+        id={id} type="number" min="0" step="1" className="input tabular-nums" data-ajuste=""
         value={umbrales[campo]} onChange={(e) => setUmbrales((u) => ({ ...u, [campo]: e.target.value }))}
       />
     </div>
@@ -167,15 +161,6 @@ export default function Costos() {
           {umbral('cos-critico', 'Umbral crítico (%)', 'critico')}
         </div>
       </FiltrosDesplegable>
-
-      {costos.datos && (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard icon={CalculatorIcon} label="Costo real" value={fmtCOP(sumar(conDatos, 'costo_real'))} />
-          <StatCard icon={BanknotesIcon} label="Presupuesto consolidado" value={fmtCOP(sumar(conDatos, 'presupuesto_inicial'))} />
-          <StatCard icon={ExclamationTriangleIcon} tone="amber" label="En alerta" value={enAlerta} />
-          <StatCard icon={ClockIcon} tone="slate" label="Sin consolidar" value={proyectos.length - conDatos.length} />
-        </div>
-      )}
 
       <section className="card overflow-hidden">
         {costos.datos === null ? (

@@ -62,7 +62,8 @@ function leerFiltros(form) {
       }
       return
     }
-    if (IGNORADOS.includes(el.type) || el.disabled) return
+    // `data-ajuste`: un parámetro con valor por defecto (p. ej. un umbral) no es un filtro aplicado.
+    if (IGNORADOS.includes(el.type) || el.disabled || el.dataset.ajuste !== undefined) return
     const etiqueta = etiquetaDe(el, form)
     if (el.type === 'checkbox') {
       if (el.checked && etiqueta) res.push({ id: `c${i}`, etiqueta, valor: null, el })
