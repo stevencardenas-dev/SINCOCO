@@ -3,6 +3,7 @@ import { consolidarProyecto } from './consolidacionCostoService.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { AppError } from '../utils/AppError.js'
 import { hoyEnColombia } from '../utils/fechas.js'
+import { verificarAccesoProyecto } from './accesoService.js'
 
 /**
  * HU-38 · congelar y finalizar proyectos.
@@ -85,6 +86,8 @@ export async function cambiarEstadoProyecto(proyectoId, accion, { motivo, confir
   const proyecto = await repo.estadoDeProyecto(Number(proyectoId))
   if (!proyecto) throw new AppError('El proyecto indicado no existe', 404, 'proyecto_id')
   if (!proyecto.activo) throw new AppError('El proyecto está dado de baja', 409, 'proyecto_id')
+  // RBAC: sin alcance total solo se cambia el estado de los proyectos propios.
+  await verificarAccesoProyecto(ctx.usuario, proyecto.id)
 
   const motivoLimpio = motivoObligatorio(motivo)
 

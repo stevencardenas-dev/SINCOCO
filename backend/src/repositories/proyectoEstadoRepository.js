@@ -26,8 +26,7 @@ export async function prestamosVigentes(proyectoId) {
   const [[fila]] = await pool.query(
     `SELECT COUNT(*) AS total
        FROM prestamos_herramientas
-      WHERE proyecto_id = ? AND fecha_real_devolucion IS NULL
-        AND estado_prestamo IN ('ACTIVO', 'ATRASADO')`,
+      WHERE proyecto_id = ? AND fecha_real_devolucion IS NULL AND estado_prestamo <> 'DEVUELTO'`,
     [proyectoId],
   )
   return Number(fila?.total ?? 0)

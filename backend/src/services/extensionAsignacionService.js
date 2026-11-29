@@ -4,6 +4,7 @@ import { registrar as bitacora } from '../db/bitacora.js'
 import { aFechaDia } from '../utils/fechas.js'
 import { LARGO, revisarLargo, textoOpcional } from '../utils/campos.js'
 import { AppError } from '../utils/AppError.js'
+import { verificarProyectoOperable } from './proyectoEstadoService.js'
 
 /**
  * HU-31 · extensión (prórroga) de la fecha fin de una asignación vigente.
@@ -38,6 +39,9 @@ export async function extenderAsignacion(id, cuerpo = {}, ctx = {}) {
       409,
     )
   }
+
+  // HU-38: en un proyecto congelado o finalizado no se extienden asignaciones.
+  await verificarProyectoOperable(asignacion.proyecto_id)
 
   const motivo = textoOpcional(cuerpo.motivo)
   if (!motivo) throw new AppError('El motivo de la extensión es obligatorio', 400, 'motivo')
