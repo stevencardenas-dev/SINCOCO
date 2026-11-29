@@ -106,6 +106,10 @@ mock.module('../src/db/bitacora.js', {
   namedExports: { registrar: async (entrada) => { estado.bitacora.push(entrada) } },
 })
 
+mock.module('../src/services/proyectoEstadoService.js', {
+  namedExports: { verificarProyectoOperable: async () => {} },
+})
+
 const service = await import('../src/services/solicitudHerramientaService.js')
 const { aFechaDia, sumarDias } = await import('../src/utils/fechas.js')
 

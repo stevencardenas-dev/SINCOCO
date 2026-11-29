@@ -11,8 +11,8 @@ import { pool } from '../db/pool.js'
  */
 
 /** Suma de las tres fuentes para un proyecto. */
-export async function costosDeProyecto(proyectoId) {
-  const [[fila]] = await pool.query(
+export async function costosDeProyecto(proyectoId, db = pool) {
+  const [[fila]] = await db.query(
     `SELECT
        GREATEST(
          (SELECT COALESCE(SUM(d.cantidad_despachada * d.costo_unitario_momento), 0)
@@ -37,8 +37,8 @@ export async function costosDeProyecto(proyectoId) {
 }
 
 /** Guarda un corte de consolidación y devuelve su id. */
-export async function registrar(datos) {
-  const [r] = await pool.query(
+export async function registrar(datos, db = pool) {
+  const [r] = await db.query(
     `INSERT INTO consolidaciones_costo
        (proyecto_id, costo_materiales, costo_servicios, costo_ordenes_compra,
         costo_real, presupuesto_inicial, desviacion_porcentaje, consolidado_por_usuario_id)

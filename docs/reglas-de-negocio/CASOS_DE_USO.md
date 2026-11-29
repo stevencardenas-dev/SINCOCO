@@ -318,7 +318,7 @@ en `HU_CRITERIOS_ACEPTACION.md`.
   - *Alt 1 (Reanudación):* Dado un proyecto congelado, cuando el gerente lo reanuda, entonces el sistema lo devuelve a en ejecución y habilita de nuevo las operaciones.
   - *Alt 2 (Pendientes al finalizar):* Dado que existen préstamos de herramientas vigentes o solicitudes pendientes, cuando se intenta finalizar el proyecto, entonces el sistema lo impide y lista los pendientes por resolver.
   - *Alt 3 (Avance incompleto):* Dado que el avance total es menor a 100%, cuando se intenta finalizar, entonces el sistema advierte y exige confirmación.
-  - *Alt 4 (Operación bloqueada):* Dado un proyecto congelado o finalizado, cuando un usuario intenta registrar una asignación, salida, solicitud o servicio, entonces el sistema rechaza la operación e indica el estado del proyecto.
+  - *Alt 4 (Operación bloqueada):* Dado un proyecto congelado o finalizado, cuando un usuario intenta registrar una asignación, solicitud, salida, préstamo, servicio externo o consumo, entonces el sistema rechaza la operación e indica el estado del proyecto.
 
 ## EP-05: Inventario de herramientas
 

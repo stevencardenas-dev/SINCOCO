@@ -21,24 +21,23 @@ const estado = {
 mock.module('../src/repositories/proyectoEstadoRepository.js', {
   namedExports: {
     estadoDeProyecto: async (id) => (estado.proyecto && Number(estado.proyecto.id) === Number(id) ? { ...estado.proyecto } : null),
+    enTransaccion: async (trabajo) => trabajo({}),
     cambiarEstado: async (_id, nuevo) => {
       estado.proyecto.estado = nuevo
     },
     prestamosVigentes: async () => estado.prestamos,
     solicitudesPendientes: async () => estado.solicitudes,
     detallePendientes: async () => [{ tipo: 'Solicitud de materiales', referencia: 'SM-0001', detalle: 'PENDIENTE' }],
-    finalizarConAsignaciones: async (_id, nuevo) => {
-      estado.proyecto.estado = nuevo
-      return estado.cerradas
-    },
+    cerrarAsignaciones: async () => ({ cerradas: estado.cerradas, canceladas: 0 }),
   },
 })
 mock.module('../src/services/consolidacionCostoService.js', {
   namedExports: {
-    consolidarProyecto: async (id) => {
+    guardarCorte: async ({ id }) => {
       estado.consolidaciones.push(id)
       return { id: 1, proyecto_id: id, costo_real: 100, desviacion_porcentaje: -50 }
     },
+    registrarCorteEnBitacora: async () => {},
   },
 })
 mock.module('../src/services/accesoService.js', {
@@ -122,6 +121,12 @@ describe('cambios de estado', () => {
     await assert.rejects(() => congelarProyecto(4, { motivo: 'prueba larga' }, {}), (e) => e.statusCode === 409)
   })
 
+  test('iniciar pasa de planificación a en ejecución', async () => {
+    estado.proyecto.estado = 'PLANIFICACION'
+    const r = await cambiarEstadoProyecto(4, 'iniciar', { motivo: 'Arranque de obra' }, {})
+    assert.equal(r.proyecto.estado, 'EN_EJECUCION')
+  })
+
   test('reanudar devuelve el proyecto a en ejecución', async () => {
     estado.proyecto.estado = 'PAUSADO'
     const r = await reanudarProyecto(4, { motivo: 'Llegó el material' }, { usuarioId: 7 })
@@ -166,8 +171,14 @@ describe('finalizar', () => {
     estado.solicitudes = { materiales: 1, herramientas: 2 }
     await assert.rejects(
       () => finalizarProyecto(4, { motivo: 'Cierre del proyecto' }, {}),
-      (e) => e.statusCode === 409 && /solicitudes|materiales/.test(e.message),
+      (e) => e.statusCode === 409 && /1 solicitud de materiales y 2 solicitudes de herramientas/.test(e.message),
     )
+  })
+
+  test('un proyecto congelado sin pendientes se puede finalizar', async () => {
+    estado.proyecto.estado = 'PAUSADO'
+    const r = await finalizarProyecto(4, { motivo: 'Cierre del proyecto' }, {})
+    assert.equal(r.proyecto.estado, 'FINALIZADO')
   })
 
   test('el rechazo por pendientes los lista y no cambia el estado', async () => {

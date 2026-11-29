@@ -542,12 +542,13 @@ HU-12 y HU-08: sus criterios cubren solo lo nuevo.
 * **Estimación:** 5
 * **Sprint:** 4
 * **Criterios de Aceptación:**
-  * El proyecto transita entre los estados planificación, en ejecución, congelado y finalizado. Se puede congelar desde en ejecución, reanudar desde congelado y finalizar desde en ejecución o congelado.
-  * Todo cambio de estado exige motivo y registra usuario y fecha en la bitácora de trazabilidad.
-  * Un proyecto congelado o finalizado no admite nuevas asignaciones de personal, solicitudes ni salidas de materiales, préstamos de herramientas, servicios externos ni consumos; sí admite consulta.
-  * Finalizar es irreversible y exige que no existan préstamos de herramientas vigentes ni solicitudes pendientes.
+  * El proyecto transita entre los estados planificación, en ejecución, congelado y finalizado. Se puede iniciar la ejecución desde planificación, congelar desde en ejecución, reanudar desde congelado y finalizar desde en ejecución o congelado. «Congelado» es el nombre visible del estado interno PAUSADO.
+  * Solo el gerente y el administrador cambian el estado, sobre proyectos a los que tienen acceso.
+  * Todo cambio de estado exige motivo (mínimo 5 caracteres) y registra usuario y fecha en la bitácora de trazabilidad.
+  * Un proyecto congelado o finalizado no admite nuevas asignaciones de personal, solicitudes ni salidas de materiales, préstamos de herramientas, servicios externos ni consumos; sí admite consulta. El bloqueo incluye extender asignaciones, despachar o atender solicitudes, reemplazar herramientas y autorizar o reajustar servicios externos, y el rechazo indica el estado del proyecto. Se permite rechazar o cancelar solicitudes y registrar devoluciones.
+  * Finalizar es irreversible y exige que no existan préstamos de herramientas vigentes ni solicitudes pendientes (de materiales: pendientes, aprobadas o con saldo por despachar; de herramientas: pendientes o aprobadas). El rechazo lista cada pendiente.
   * Si el avance total es menor a 100%, el sistema advierte y exige confirmación antes de finalizar.
-  * Al finalizar, el sistema cierra las asignaciones vigentes registrando su fecha_fin_real y ejecuta una consolidación final de costos (HU-15).
+  * Al finalizar, el sistema cierra las asignaciones vigentes registrando su fecha_fin_real, cancela las que aún no han empezado y ejecuta una consolidación final de costos (HU-15). Si algo falla, el proyecto conserva su estado, sus asignaciones y sus cortes de costo.
 
 ---
 

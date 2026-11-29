@@ -8,22 +8,45 @@ import { pool } from '../db/pool.js'
  * activas por cerrar. Las reglas viven en `services/proyectoEstadoService.js`.
  */
 
-export async function estadoDeProyecto(proyectoId) {
-  const [rows] = await pool.query(
+/**
+ * Ejecuta `trabajo(db)` en una sola transacción: o se guarda todo o nada. Todas
+ * las consultas del trabajo deben usar el `db` recibido.
+ */
+export async function enTransaccion(trabajo) {
+  const conn = await pool.getConnection()
+  try {
+    await conn.beginTransaction()
+    const resultado = await trabajo(conn)
+    await conn.commit()
+    return resultado
+  } catch (error) {
+    await conn.rollback()
+    throw error
+  } finally {
+    conn.release()
+  }
+}
+
+/**
+ * Datos de estado del proyecto. Con `bloquear` la fila queda tomada hasta que
+ * termine la transacción, así dos cambios de estado no se pisan.
+ */
+export async function estadoDeProyecto(proyectoId, db = pool, { bloquear = false } = {}) {
+  const [rows] = await db.query(
     `SELECT id, codigo, nombre, estado, activo, porcentaje_avance_total, presupuesto_inicial
-       FROM proyectos WHERE id = ? LIMIT 1`,
+       FROM proyectos WHERE id = ? LIMIT 1${bloquear ? ' FOR UPDATE' : ''}`,
     [proyectoId],
   )
   return rows[0] ?? null
 }
 
-export async function cambiarEstado(proyectoId, estado) {
-  await pool.query('UPDATE proyectos SET estado = ? WHERE id = ?', [estado, proyectoId])
+export async function cambiarEstado(proyectoId, estado, db = pool) {
+  await db.query('UPDATE proyectos SET estado = ? WHERE id = ?', [estado, proyectoId])
 }
 
 /** Préstamos de herramientas que siguen abiertos en el proyecto. */
-export async function prestamosVigentes(proyectoId) {
-  const [[fila]] = await pool.query(
+export async function prestamosVigentes(proyectoId, db = pool) {
+  const [[fila]] = await db.query(
     `SELECT COUNT(*) AS total
        FROM prestamos_herramientas
       WHERE proyecto_id = ? AND fecha_real_devolucion IS NULL AND estado_prestamo <> 'DEVUELTO'`,
@@ -33,8 +56,8 @@ export async function prestamosVigentes(proyectoId) {
 }
 
 /** Solicitudes de materiales y de herramientas que aún no se resolvieron. */
-export async function solicitudesPendientes(proyectoId) {
-  const [[fila]] = await pool.query(
+export async function solicitudesPendientes(proyectoId, db = pool) {
+  const [[fila]] = await db.query(
     `SELECT
        (SELECT COUNT(*) FROM solicitudes_materiales
          WHERE proyecto_id = ? AND estado IN ('PENDIENTE', 'APROBADA', 'APROBADA_PARCIAL', 'DESPACHADA_PARCIAL')) AS materiales,
@@ -52,8 +75,8 @@ export async function solicitudesPendientes(proyectoId) {
  * Lo que impide finalizar, uno por uno: `{ tipo, referencia, detalle }`. Usa las
  * mismas condiciones que los conteos de arriba.
  */
-export async function detallePendientes(proyectoId) {
-  const [rows] = await pool.query(
+export async function detallePendientes(proyectoId, db = pool) {
+  const [rows] = await db.query(
     `SELECT 'Préstamo vigente' AS tipo, h.codigo_serial AS referencia,
             CONCAT(h.nombre, ' · ', t.nombres, ' ', t.apellidos) AS detalle
        FROM prestamos_herramientas p
@@ -75,27 +98,22 @@ export async function detallePendientes(proyectoId) {
 }
 
 /**
- * Marca el proyecto con su estado final y cierra sus asignaciones vigentes con la
- * fecha fin real, en una sola transacción: o quedan las dos cosas o ninguna.
- * Devuelve cuántas asignaciones se cerraron.
+ * Cierra las asignaciones activas de un proyecto que se finaliza. Las que ya
+ * empezaron quedan FINALIZADO con su fecha fin real; las que aún no empiezan
+ * quedan CANCELADO, porque no pueden terminar antes de su inicio.
  */
-export async function finalizarConAsignaciones(proyectoId, estado, fecha) {
-  const conn = await pool.getConnection()
-  try {
-    await conn.beginTransaction()
-    await conn.query('UPDATE proyectos SET estado = ? WHERE id = ?', [estado, proyectoId])
-    const [r] = await conn.query(
-      `UPDATE asignaciones_personal
-          SET estado = 'FINALIZADO', fecha_fin_real = ?
-        WHERE proyecto_id = ? AND estado = 'ACTIVO' AND fecha_fin_real IS NULL`,
-      [fecha, proyectoId],
-    )
-    await conn.commit()
-    return r.affectedRows
-  } catch (error) {
-    await conn.rollback()
-    throw error
-  } finally {
-    conn.release()
-  }
+export async function cerrarAsignaciones(proyectoId, fecha, db = pool) {
+  const [canceladas] = await db.query(
+    `UPDATE asignaciones_personal
+        SET estado = 'CANCELADO'
+      WHERE proyecto_id = ? AND estado = 'ACTIVO' AND fecha_fin_real IS NULL AND fecha_inicio > ?`,
+    [proyectoId, fecha],
+  )
+  const [cerradas] = await db.query(
+    `UPDATE asignaciones_personal
+        SET estado = 'FINALIZADO', fecha_fin_real = ?
+      WHERE proyecto_id = ? AND estado = 'ACTIVO' AND fecha_fin_real IS NULL`,
+    [fecha, proyectoId],
+  )
+  return { cerradas: cerradas.affectedRows, canceladas: canceladas.affectedRows }
 }

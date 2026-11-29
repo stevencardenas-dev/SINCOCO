@@ -249,7 +249,7 @@ const MAX_DIGITOS_PRESUPUESTO = 13
 const ESTADOS = [
   { value: 'PLANIFICACION', label: 'Planificación' },
   { value: 'EN_EJECUCION', label: 'En ejecución' },
-  { value: 'PAUSADO', label: 'Pausado' },
+  { value: 'PAUSADO', label: 'Congelado' },
   { value: 'FINALIZADO', label: 'Finalizado' },
   { value: 'CANCELADO', label: 'Cancelado' },
 ]

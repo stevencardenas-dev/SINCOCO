@@ -4,6 +4,7 @@ import * as trabajadorRepository from '../repositories/trabajadorRepository.js'
 import * as proyectoRepository from '../repositories/proyectoRepository.js'
 import * as asignacionRepository from '../repositories/asignacionRepository.js'
 import { verificarAccesoProyecto } from './accesoService.js'
+import { verificarProyectoOperable } from './proyectoEstadoService.js'
 import { rolTienePermiso } from '../middleware/permisos.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { AppError } from '../utils/AppError.js'
@@ -118,6 +119,8 @@ export async function rechazarSolicitud(id, body = {}, ctx) {
 }
 
 export async function atenderSolicitud(id, ctx) {
+  // HU-38: atender entrega la herramienta; no se permite en un proyecto no operable.
+  await verificarProyectoOperable((await cargar(id)).proyecto_id)
   return transicion(id, ['APROBADA'], 'ENTREGADA', ctx, { accion: 'ATENDER_SOLICITUD_HERRAMIENTA' })
 }
 
