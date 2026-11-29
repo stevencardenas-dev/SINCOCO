@@ -5,7 +5,13 @@ import {
   contenidoEvidencia,
   eliminarEvidencia,
 } from '../services/evidenciaAvanceService.js'
-import { exigirAccesoActividad, exigirAccesoEvidencia, alcanceDeRecientes } from '../services/accesoEvidenciaService.js'
+import {
+  exigirAccesoActividad,
+  exigirAccesoEvidencia,
+  exigirOperarActividad,
+  exigirOperarEvidencia,
+  alcanceDeRecientes,
+} from '../services/accesoEvidenciaService.js'
 import { asyncHandler, contexto } from '../utils/http.js'
 
 /**
@@ -34,7 +40,7 @@ export const listar = asyncHandler(async (req, res) => {
 })
 
 export const subir = asyncHandler(async (req, res) => {
-  await exigirAccesoActividad(req.user, req.body?.actividad_id)
+  await exigirOperarActividad(req.user, req.body?.actividad_id)
   const datos = await subirEvidencia(req.body?.actividad_id, req.body ?? {}, contexto(req))
   return res.status(201).json({ message: 'Evidencia adjuntada', evidencia: datos })
 })
@@ -48,7 +54,7 @@ export const archivo = asyncHandler(async (req, res) => {
 })
 
 export const eliminar = asyncHandler(async (req, res) => {
-  await exigirAccesoEvidencia(req.user, req.params.id)
+  await exigirOperarEvidencia(req.user, req.params.id)
   const r = await eliminarEvidencia(req.params.id, contexto(req))
   return res.json({ message: 'Evidencia eliminada', ...r })
 })

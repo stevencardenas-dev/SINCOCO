@@ -2,6 +2,7 @@ import * as repo from '../repositories/evidenciaAvanceRepository.js'
 import { registrar as bitacora } from '../db/bitacora.js'
 import { AppError } from '../utils/AppError.js'
 import { coincideFirma } from '../utils/firmaArchivo.js'
+import { LARGO, revisarLargo } from '../utils/campos.js'
 
 /**
  * HU-22 · evidencias de avance.
@@ -53,6 +54,8 @@ export async function subirEvidencia(actividadId, body = {}, ctx = {}) {
 
   const nombre = String(body.nombre_archivo ?? '').trim()
   if (!nombre) throw new AppError('Indique el nombre del archivo', 400, 'nombre_archivo')
+  // La base recortaría el nombre en silencio y se perdería la extensión.
+  revisarLargo(nombre, LARGO.nombre_archivo, 'nombre_archivo')
 
   const tipo = tipoPermitido(nombre, body.tipo_archivo)
   if (!tipo) {

@@ -10,7 +10,7 @@ import { registrar as bitacora } from '../db/bitacora.js'
 import { crearBajaReactivar } from './bajaReactivar.js'
 import { aplicarAvance, recalcularAvanceProyecto } from './avanceService.js'
 import { AppError } from '../utils/AppError.js'
-import { PESO_ESFUERZO } from '../utils/campos.js'
+import { LARGO, PESO_ESFUERZO, revisarLargo, textoOpcional } from '../utils/campos.js'
 
 // RBAC: las actividades de un proyecto solo se listan si el usuario tiene
 // acceso al proyecto (asignación vigente o alcance total de su rol).
@@ -155,7 +155,10 @@ export async function iniciarActividad(id, ctx = {}) {
  * «Finalizar»: la actividad pasa de EN_PROCESO a COMPLETADA (Finalizado), con
  * fecha fin real y avance al 100 % (HU-21: al llegar al 100 % queda completada).
  */
-export async function finalizarActividad(id, ctx = {}) {
+export async function finalizarActividad(id, ctx = {}, body = {}) {
+  const observaciones = textoOpcional(body?.observaciones)
+  revisarLargo(observaciones, LARGO.texto_largo, 'observaciones')
+
   const actividad = await actividadRepository.findById(id)
   if (!actividad) throw new AppError('Actividad no encontrada', 404)
   await verificarOperarActividad(ctx.usuario, actividad.proyecto_id, id)
@@ -165,7 +168,7 @@ export async function finalizarActividad(id, ctx = {}) {
   }
 
   // Finalizar equivale a registrar el 100 %: deja seguimiento y recalcula la etapa y el proyecto.
-  await aplicarAvance(id, { porcentaje: 100, observaciones: 'Actividad finalizada' }, ctx)
+  await aplicarAvance(id, { porcentaje: 100, observaciones: observaciones || 'Actividad finalizada' }, ctx)
 
   await bitacora({
     usuarioId: ctx.usuarioId, accion: 'ACTUALIZAR', tabla: 'actividades',

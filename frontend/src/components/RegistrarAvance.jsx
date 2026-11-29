@@ -16,12 +16,14 @@ import { fmtFechaHora, etiquetaEsfuerzo } from '../lib/format.js'
  *   - el avance de la etapa y del proyecto es el promedio ponderado por el
  *     esfuerzo de cada actividad; la respuesta trae los valores recalculados.
  * Una actividad que no está en ejecución (pendiente, completada o suspendida)
- * solo muestra sus criterios y el historial.
+ * solo muestra sus criterios y el historial. Lo mismo ve quien no opera la
+ * actividad (`soloLectura`): consulta el avance y sus evidencias (HU-22).
+ * Las observaciones se guardan con el siguiente corte de avance.
  */
 const ESTADOS_CON_AVANCE = ['EN_PROCESO', 'ATRASADA']
 const pct = (n) => `${Number(n ?? 0)} %`
 
-export default function RegistrarAvance({ actividad, onCerrar, onRegistrado }) {
+export default function RegistrarAvance({ actividad, soloLectura = false, onCerrar, onRegistrado }) {
   const [historial, setHistorial] = useState(null)
   const [criterios, setCriterios] = useState(null)
   const [actual, setActual] = useState(Number(actividad?.porcentaje_avance ?? 0))
@@ -29,6 +31,7 @@ export default function RegistrarAvance({ actividad, onCerrar, onRegistrado }) {
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
   const [confirmando, setConfirmando] = useState(false)
+  const [observaciones, setObservaciones] = useState('')
 
   const cargar = () => {
     actividadesApi.historialAvance(actividad.id).then(setHistorial).catch(() => setHistorial([]))
@@ -40,19 +43,24 @@ export default function RegistrarAvance({ actividad, onCerrar, onRegistrado }) {
     setCriterios(null)
     setError('')
     setConfirmando(false)
+    setObservaciones('')
     setActual(Number(actividad?.porcentaje_avance ?? 0))
     setEstado(actividad?.estado)
     if (actividad) cargar()
   }, [actividad?.id])
 
   if (!actividad) return null
-  const admiteAvance = ESTADOS_CON_AVANCE.includes(estado) && actual < 100
+  const admiteAvance = !soloLectura && ESTADOS_CON_AVANCE.includes(estado) && actual < 100
+  const nota = () => observaciones.trim() || undefined
 
   const marcar = async (criterio, cumplido) => {
     setGuardando(true)
     setError('')
     try {
-      const r = await actividadesApi.registrarAvance(actividad.id, { criterio_id: criterio.id, cumplido })
+      const r = await actividadesApi.registrarAvance(actividad.id, {
+        criterio_id: criterio.id, cumplido, observaciones: nota(),
+      })
+      setObservaciones('')
       setActual(r.porcentaje_nuevo)
       if (r.estado) setEstado(r.estado)
       cargar()
@@ -73,7 +81,8 @@ export default function RegistrarAvance({ actividad, onCerrar, onRegistrado }) {
     setGuardando(true)
     setError('')
     try {
-      await actividadesApi.finalizar(actividad.id)
+      await actividadesApi.finalizar(actividad.id, { observaciones: nota() })
+      setObservaciones('')
       setActual(100)
       setEstado('COMPLETADA')
       setConfirmando(false)
@@ -101,6 +110,17 @@ export default function RegistrarAvance({ actividad, onCerrar, onRegistrado }) {
             </dd>
           </div>
         </dl>
+
+        {admiteAvance && (
+          <div>
+            <label htmlFor="ra-obs" className="label">Observaciones del avance (opcional)</label>
+            <textarea id="ra-obs" className="input" rows={2} maxLength={5000} value={observaciones}
+              onChange={(e) => setObservaciones(e.target.value)} />
+            <p className="mt-1 text-xs text-slate-500">
+              Escríbalas antes de marcar un criterio o finalizar: se guardan con ese registro.
+            </p>
+          </div>
+        )}
 
         <div>
           <p className="label">Criterios de aceptación</p>
@@ -132,7 +152,7 @@ export default function RegistrarAvance({ actividad, onCerrar, onRegistrado }) {
             Cada criterio vale lo mismo; al cumplirlos todos la actividad queda completada.
           </p>
           <AlertaFormulario mensaje={error} />
-          {estado === 'EN_PROCESO' && (
+          {!soloLectura && estado === 'EN_PROCESO' && (
             confirmando ? (
               <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                 <p>¿Finalizar la actividad? Se marcarán como cumplidos todos los criterios pendientes (avance 100 %).</p>
@@ -179,15 +199,17 @@ export default function RegistrarAvance({ actividad, onCerrar, onRegistrado }) {
 
         {!admiteAvance && (
           <p className="text-xs text-slate-500">
-            {estado === 'PENDIENTE'
-              ? 'La actividad aún no ha empezado: empiécela antes de registrar avance.'
+            {soloLectura
+              ? 'Solo consulta: registra avance y adjunta evidencias quien opera esta actividad.'
+              : estado === 'PENDIENTE'
+              ?'La actividad aún no ha empezado: empiécela antes de registrar avance.'
               : estado === 'SUSPENDIDA'
                 ? 'La actividad está suspendida y no admite avance.'
                 : 'La actividad ya está completada y no admite más avance.'}
           </p>
         )}
         {/* HU-22: evidencias del avance de esta actividad. */}
-        <EvidenciasAvance actividadId={actividad.id} onCambio={onRegistrado} />
+        <EvidenciasAvance actividadId={actividad.id} soloLectura={soloLectura} />
 
       </div>
     </Modal>

@@ -789,9 +789,10 @@ export default function PlanProyecto() {
                     <PlayIcon className="h-4 w-4" /> Empezar actividad
                   </button>
                 )}
-                {puedeAvance(a) && (
+                {(puedeAvance(a) || puede('avance.listar')) && (
                   <button type="button" className="btn-ghost justify-start" onClick={accion(() => setPorAvanzar(a))}>
-                    <ClipboardDocumentCheckIcon className="h-5 w-5 text-emerald-600" /> Registrar avance
+                    <ClipboardDocumentCheckIcon className="h-5 w-5 text-emerald-600" />
+                    {puedeAvance(a) ? 'Registrar avance' : 'Ver avance y evidencias'}
                   </button>
                 )}
                 <button type="button" className="btn-ghost justify-start" onClick={accion(() => setFichaVer({ tipo: 'actividad', dato: a }))}>
@@ -865,6 +866,7 @@ export default function PlanProyecto() {
           }
           itemsActividad={(a) => [
             puedeAvance(a) && a.estado === 'PENDIENTE' && { label: 'Registrar avance', icono: ClipboardDocumentCheckIcon, onClick: () => setPorAvanzar(a) },
+            !puedeAvance(a) && puede('avance.listar') && { label: 'Ver avance y evidencias', icono: ClipboardDocumentCheckIcon, onClick: () => setPorAvanzar(a) },
             { label: 'Ver ficha', icono: EyeIcon, onClick: () => setFichaVer({ tipo: 'actividad', dato: a }) },
             puedeEditarActividades && { label: 'Editar', icono: PencilSquareIcon, onClick: () => abrirEdicionActividad(a) },
             puedeReprogramarActividades && a.estado !== 'COMPLETADA' && { label: 'Reprogramar', icono: ArrowPathIcon, onClick: () => abrirReprogramacion('actividad', a) },
@@ -1333,6 +1335,7 @@ export default function PlanProyecto() {
       {porAvanzar && (
         <RegistrarAvance
           actividad={porAvanzar}
+          soloLectura={!(puedeAvance(porAvanzar) && puede('avance.registrar'))}
           onCerrar={() => setPorAvanzar(null)}
           onRegistrado={(mensaje) => {
             setAviso(mensaje)
