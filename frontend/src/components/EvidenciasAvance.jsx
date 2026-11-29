@@ -24,6 +24,9 @@ const peso = (bytes) => {
 // «application/pdf» → «PDF», «image/jpeg» → «JPEG».
 const formato = (tipo) => String(tipo ?? '').split('/').pop().toUpperCase()
 
+// Un nombre muy largo se acorta por el medio en los avisos, conservando la extensión.
+const abreviar = (nombre) => (nombre.length > 60 ? `${nombre.slice(0, 40)}…${nombre.slice(-15)}` : nombre)
+
 export default function EvidenciasAvance({ actividadId, soloLectura = false }) {
   const [evidencias, setEvidencias] = useState(null)
   const [categoria, setCategoria] = useState('FOTO')
@@ -54,7 +57,7 @@ export default function EvidenciasAvance({ actividadId, soloLectura = false }) {
     const fallos = []
     for (const archivo of archivos) {
       if (archivo.size > MAXIMO) {
-        fallos.push(`${archivo.name} supera el máximo de 3 MB.`)
+        fallos.push(`${abreviar(archivo.name)} supera el máximo de 3 MB.`)
         continue
       }
       try {
@@ -66,7 +69,7 @@ export default function EvidenciasAvance({ actividadId, soloLectura = false }) {
           contenido: await archivoABase64(archivo),
         })
       } catch (err) {
-        fallos.push(`${archivo.name}: ${mensajeError(err, 'No se pudo adjuntar la evidencia.')}`)
+        fallos.push(`${abreviar(archivo.name)}: ${mensajeError(err, 'No se pudo adjuntar la evidencia.')}`)
       }
     }
     setError(fallos.join('\n'))
@@ -75,6 +78,7 @@ export default function EvidenciasAvance({ actividadId, soloLectura = false }) {
   }
 
   const eliminar = async (evidencia) => {
+    setError('')
     try {
       await evidenciasApi.eliminar(evidencia.id)
       cargar()
@@ -122,7 +126,7 @@ export default function EvidenciasAvance({ actividadId, soloLectura = false }) {
         <ul className="mt-2 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm">
           {evidencias.map((e) => (
             <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <button
                   type="button"
                   onClick={() => abrirEvidencia(e.id).catch((err) => setError(mensajeError(err, 'No se pudo abrir el archivo.')))}
