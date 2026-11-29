@@ -217,7 +217,8 @@ export default function Costos() {
                                 {visible ? 'Ocultar' : 'Desglose'}
                               </button>
                             )}
-                            {puedeConsolidar && (
+                            {/* El corte final de un proyecto finalizado es definitivo. */}
+                            {puedeConsolidar && !(p.estado === 'FINALIZADO' && !p.sin_datos) && (
                               <button type="button" className="btn-accion btn-accion-plan" onClick={() => consolidar(p)}>
                                 Consolidar
                               </button>
@@ -241,7 +242,7 @@ export default function Costos() {
 
       <p className="text-xs text-slate-500">
         Desviación = (costo real − presupuesto) / presupuesto × 100, sobre el último corte de cada proyecto. El costo
-        real suma materiales despachados menos devoluciones aptas, servicios externos contratados y órdenes de compra vigentes.
+        real suma materiales despachados menos devoluciones aptas, servicios externos contratados y órdenes de compra aprobadas.
       </p>
     </div>
   )

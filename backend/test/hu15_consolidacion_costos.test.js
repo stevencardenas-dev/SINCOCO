@@ -23,7 +23,7 @@ mock.module('../src/repositories/consolidacionCostoRepository.js', {
       estado.cortes.push(datos)
       return estado.cortes.length
     },
-    ultimaDeProyecto: async () => null,
+    ultimaDeProyecto: async (id) => estado.cortes.find((c) => Number(c.proyecto_id) === Number(id)) ?? null,
     historialDeProyecto: async () => [],
     resumenPorProyecto: async () => estado.proyectos,
   },
@@ -124,6 +124,31 @@ describe('consolidación programada', () => {
     assert.equal((await consolidarTodos({}, { soloVencidos: true })).consolidados, 0)
     estado.proyectos = original.map((p) => ({ ...p, consolidado_en: new Date(Date.now() - 25 * 3600 * 1000) }))
     assert.equal((await consolidarTodos({}, { soloVencidos: true })).consolidados, 1)
+    estado.proyectos = original
+  })
+})
+
+describe('fallos en la consolidación programada', () => {
+  test('el error de un proyecto no detiene a los demás', async () => {
+    const original = estado.proyectos
+    estado.proyectos = [{ id: 999999, codigo: 'ROTO', estado: 'EN_EJECUCION' }, ...original]
+    Object.defineProperty(estado.costos, 999999, { configurable: true, get: () => { throw new Error('consulta fallida') } })
+    const r = await consolidarTodos({ usuarioId: 1 })
+    estado.proyectos = original
+    delete estado.costos[999999]
+    assert.deepEqual(r.fallidos.map((f) => f.codigo), ['ROTO'])
+    assert.equal(r.consolidados, 1)
+  })
+})
+
+describe('corte final', () => {
+  test('un proyecto finalizado admite el primer corte y no se vuelve a consolidar', async () => {
+    const original = estado.proyectos
+    estado.cortes.length = 0
+    estado.proyectos = [{ id: 50, codigo: 'FIN', estado: 'FINALIZADO', presupuesto_inicial: 100 }]
+    await consolidarProyecto(50, { usuarioId: 1 })
+    await assert.rejects(() => consolidarProyecto(50, { usuarioId: 1 }), (e) => e.statusCode === 409)
+    assert.equal(estado.cortes.length, 1)
     estado.proyectos = original
   })
 })

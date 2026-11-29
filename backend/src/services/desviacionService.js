@@ -68,10 +68,21 @@ export function validarFiltros(filtros = {}) {
   return { proyectoId, estado, umbrales: { advertencia, critico } }
 }
 
+/** Criterio 5: en costos el gerente ve solo sus proyectos, aunque su rol tenga acceso total. */
+export const alcanceDeCostos = (usuario) =>
+  alcanceDeUsuario(usuario, { soloPropios: usuario?.rol === 'GERENTE' })
+
+/** Consultar o consolidar un proyecto concreto exige que esté en ese mismo alcance. */
+export async function exigirProyectoDeCostos(usuario, proyectoId) {
+  const alcance = await alcanceDeCostos(usuario)
+  if (alcance.total) return
+  const filas = await consolidacionRepository.resumenPorProyecto({ proyectoId: Number(proyectoId), alcance })
+  if (!filas.length) throw new AppError('No tiene acceso a los costos de este proyecto', 403)
+}
+
 export async function listarDesviaciones(filtros = {}, usuario = null) {
   const { proyectoId, estado, umbrales } = validarFiltros(filtros)
-  // Criterio 5: el gerente ve aquí solo sus proyectos, aunque su rol tenga acceso total.
-  const alcance = await alcanceDeUsuario(usuario, { soloPropios: usuario?.rol === 'GERENTE' })
+  const alcance = await alcanceDeCostos(usuario)
   const filas = await consolidacionRepository.resumenPorProyecto({ estado, proyectoId, alcance })
 
   const proyectos = filas.map((p) => {
