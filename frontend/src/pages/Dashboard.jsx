@@ -11,6 +11,7 @@ import {
 } from '@heroicons/react/24/outline'
 import StatCard from '../components/StatCard.jsx'
 import BotonActualizar from '../components/BotonActualizar.jsx'
+import FiltrosDesplegable from '../components/FiltrosDesplegable.jsx'
 import AlertaFormulario from '../components/AlertaFormulario.jsx'
 import IconoCargando from '../components/IconoCargando.jsx'
 import Pestanas from '../components/Pestanas.jsx'
@@ -152,7 +153,6 @@ export default function Dashboard() {
   const saludo = saludoSegunHora(new Date().getHours())
 
   const cambiar = (campo, valor) => setFiltros((f) => ({ ...f, [campo]: valor }))
-  const hayFiltros = Object.values(filtros).some(Boolean)
   const veProyectos = Boolean(datos?.ve.proyectos)
   const veCostos = Boolean(datos?.ve.costos)
   const conCosto = (datos?.proyectos ?? []).filter((p) => p.costo_real !== null)
@@ -190,44 +190,40 @@ export default function Dashboard() {
           <h2 className="text-2xl font-bold tracking-tight text-slate-900">
             {saludo.texto}, {user?.username ?? 'Usuario'}
           </h2>
-          <span className="ml-auto">
+          <div className="ml-auto flex items-start gap-2">
+            {/* HU-16 · criterio 3: filtros por proyecto, estado y rango de fechas de programación. */}
+            {puedeVerProyectos && (
+              <FiltrosDesplegable compacto titulo="Filtros" ariaLabel="Filtros del panel" activos={Object.values(filtros).filter(Boolean).length}>
+                <div>
+                  <label htmlFor="ind-proyecto" className="label">Proyecto</label>
+                  <select id="ind-proyecto" className="input" value={filtros.proyecto_id} onChange={(e) => cambiar('proyecto_id', e.target.value)}>
+                    <option value="">Todos los proyectos</option>
+                    {proyectos.map((p) => (
+                      <option key={p.id} value={p.id}>{p.codigo} · {p.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="ind-estado" className="label">Estado</label>
+                  <select id="ind-estado" className="input" value={filtros.estado} onChange={(e) => cambiar('estado', e.target.value)}>
+                    <option value="">Todos</option>
+                    {Object.entries(ESTADOS).map(([v, texto]) => <option key={v} value={v}>{texto}</option>)}
+                  </select>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  {campoFecha('ind-desde', 'Desde', 'desde', { max: filtros.hasta || undefined })}
+                  {campoFecha('ind-hasta', 'Hasta', 'hasta', { min: filtros.desde || undefined })}
+                </div>
+              </FiltrosDesplegable>
+            )}
             <BotonActualizar onClick={recargar} cargando={cargando} />
-          </span>
+          </div>
         </div>
         <p className="mt-1 text-sm text-slate-500">
           Resumen operativo de la constructora: proyectos, inventario, personal y costos.
           {datos && <> Datos leídos de la base el {fmtFechaHora(datos.generado_en)}.</>}
         </p>
       </div>
-
-      {/* HU-16 · criterio 3: filtros por proyecto, estado y rango de fechas de programación. */}
-      {puedeVerProyectos && (
-        <div className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-5">
-          <div className="xl:col-span-2">
-            <label htmlFor="ind-proyecto" className="label">Proyecto</label>
-            <select id="ind-proyecto" className="input" value={filtros.proyecto_id} onChange={(e) => cambiar('proyecto_id', e.target.value)}>
-              <option value="">Todos los proyectos</option>
-              {proyectos.map((p) => (
-                <option key={p.id} value={p.id}>{p.codigo} · {p.nombre}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="ind-estado" className="label">Estado</label>
-            <select id="ind-estado" className="input" value={filtros.estado} onChange={(e) => cambiar('estado', e.target.value)}>
-              <option value="">Todos</option>
-              {Object.entries(ESTADOS).map(([v, texto]) => <option key={v} value={v}>{texto}</option>)}
-            </select>
-          </div>
-          {campoFecha('ind-desde', 'Desde', 'desde', { max: filtros.hasta || undefined })}
-          {campoFecha('ind-hasta', 'Hasta', 'hasta', { min: filtros.desde || undefined })}
-          {hayFiltros && (
-            <button type="button" className="btn-ghost justify-self-start text-xs" onClick={() => setFiltros(VACIOS)}>
-              Quitar filtros
-            </button>
-          )}
-        </div>
-      )}
 
       {error && <AlertaFormulario mensaje={error} />}
 
