@@ -58,7 +58,7 @@ const fmtDia = (valor) => String(valor ?? '').slice(0, 10)
  * Genera las alertas que falten para actividades atrasadas y préstamos vencidos.
  * Devuelve cuántas referencias se revisaron y cuántas alertas nuevas se crearon.
  */
-export async function evaluarAtrasos() {
+export async function evaluarAtrasos({ esperaHoras = 0 } = {}) {
   const [actividades, prestamos] = await Promise.all([
     actividadRepository.atrasadas(),
     prestamoRepository.vencidos(),
@@ -77,6 +77,7 @@ export async function evaluarAtrasos() {
         (a.responsable_nombre ? ` Responsable: ${a.responsable_nombre}.` : ''),
       referenciaId: a.id,
       tablaReferencia: 'actividades',
+      esperaHoras,
     })
     if (creada) creadas++
   }
@@ -92,6 +93,7 @@ export async function evaluarAtrasos() {
         `y sigue sin devolución (${dias} ${dias === 1 ? 'día' : 'días'} de atraso).`,
       referenciaId: p.id,
       tablaReferencia: 'prestamos_herramientas',
+      esperaHoras,
     })
     if (creada) creadas++
   }
@@ -174,4 +176,20 @@ export async function recordarAlerta(id, ctx = {}) {
   })
 
   return { enviado: true, destino: destinatario.destino, severidad: severidadPorDias(destinatario.dias) }
+}
+
+const CADA_HORA = 60 * 60 * 1000
+
+/**
+ * HU-24 · evalúa los atrasos al arrancar y cada hora, para que las alertas no
+ * dependan de que alguien pulse «Evaluar atrasos». Una alerta atendida no se
+ * vuelve a generar sola antes de 24 horas.
+ */
+export function programarEvaluacionAtrasos() {
+  const evaluar = () =>
+    evaluarAtrasos({ esperaHoras: 24 })
+      .then((r) => { if (r.creadas > 0) console.log(`Alertas de atraso generadas: ${r.creadas}`) })
+      .catch((err) => console.error('evaluación programada de atrasos:', err.message))
+  evaluar()
+  return setInterval(evaluar, CADA_HORA).unref()
 }
