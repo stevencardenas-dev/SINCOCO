@@ -32,6 +32,7 @@ mock.module('../src/repositories/actaRecepcionRepository.js', {
         linea.cantidad_recibida = l.cantidad_recibida
         linea.observacion = l.observacion
       }
+      await datos.alFirmar?.()
       return { aplicada: true }
     },
     notificarBodega: async (aviso) => {
@@ -89,7 +90,7 @@ const ctx = { usuarioId: 20, usuario: { id: 20, rol: 'MAESTRO_OBRA' }, ip: '127.
 
 beforeEach(() => {
   estado.actas = [actaBase()]
-  estado.cuenta = { trabajador_id: 46 }
+  estado.cuenta = { trabajador_id: 46, rol: 'MAESTRO_OBRA' }
   estado.alertas = []
   estado.notificados = []
   estado.bitacora = []
@@ -102,9 +103,20 @@ describe('quién puede firmar', () => {
     assert.equal(puedeFirmar(actaBase(), 46), true)
   })
 
-  test('el responsable del proyecto o de la actividad', () => {
-    assert.equal(puedeFirmar(actaBase(), 44), true)
-    assert.equal(puedeFirmar(actaBase(), 45), true)
+  test('el maestro responsable del proyecto o de la actividad', () => {
+    assert.equal(puedeFirmar(actaBase(), 44, 'MAESTRO_OBRA'), true)
+    assert.equal(puedeFirmar(actaBase(), 45, 'MAESTRO_OBRA'), true)
+  })
+
+  test('el destinatario firma sea cual sea su rol', () => {
+    for (const rol of ['GERENTE', 'ENCARGADO_BODEGA', 'ADMINISTRADOR']) {
+      assert.equal(puedeFirmar(actaBase(), 46, rol), true)
+    }
+  })
+
+  test('un responsable que no es maestro de obra no firma', () => {
+    assert.equal(puedeFirmar(actaBase(), 44, 'ADMINISTRADOR'), false)
+    assert.equal(puedeFirmar(actaBase(), 45, 'GERENTE'), false)
   })
 
   test('otra persona no puede, ni alguien sin ficha de trabajador', () => {
@@ -163,6 +175,30 @@ describe('validación de las líneas', () => {
       ]),
       { statusCode: 400, campo: 'detalles' },
     )
+  })
+
+  test('exige indicar la cantidad: un campo vacío no vale como cero', () => {
+    for (const vacia of [undefined, null, '', '  ', false]) {
+      assert.throws(
+        () => validarLineas(actaBase(), [
+          { detalle_id: 1, cantidad_recibida: vacia, observacion: 'Novedad' },
+          { detalle_id: 2, cantidad_recibida: 4 },
+        ]),
+        { statusCode: 400, campo: 'cantidad_1' },
+      )
+    }
+  })
+
+  test('rechaza más de 2 decimales y cantidades fuera de rango', () => {
+    for (const rara of [9.999, 1e11]) {
+      assert.throws(
+        () => validarLineas(actaBase(), [
+          { detalle_id: 1, cantidad_recibida: rara, observacion: 'Novedad' },
+          { detalle_id: 2, cantidad_recibida: 4 },
+        ]),
+        { statusCode: 400, campo: 'cantidad_1' },
+      )
+    }
   })
 
   test('rechaza cantidades negativas', () => {

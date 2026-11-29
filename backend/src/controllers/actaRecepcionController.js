@@ -1,4 +1,4 @@
-import { listarActas, obtenerActa, firmarActa } from '../services/actaRecepcionService.js'
+import { listarActas, consultarActa, firmarActa } from '../services/actaRecepcionService.js'
 import { asyncHandler, contexto } from '../utils/http.js'
 
 /**
@@ -9,7 +9,7 @@ import { asyncHandler, contexto } from '../utils/http.js'
  */
 export const listar = asyncHandler(async (req, res) => res.json(await listarActas(req.query, req.user)))
 
-export const obtener = asyncHandler(async (req, res) => res.json(await obtenerActa(req.params.id)))
+export const obtener = asyncHandler(async (req, res) => res.json(await consultarActa(req.params.id, req.user)))
 
 export const firmar = asyncHandler(async (req, res) =>
   res.json({ message: 'Acta de recepción firmada', acta: await firmarActa(req.params.id, req.body, contexto(req)) }))

@@ -103,7 +103,7 @@ export default function App() {
             path="movimientos"
             element={
               <RutaPorPermiso
-                permisos={['entradas_inventario.listar', 'salidas_materiales.listar', 'devoluciones_materiales.listar', 'traslados_materiales.listar']}
+                permisos={['entradas_inventario.listar', 'salidas_materiales.listar', 'devoluciones_materiales.listar', 'traslados_materiales.listar', 'actas_recepcion.listar']}
               >
                 <Movimientos />
               </RutaPorPermiso>

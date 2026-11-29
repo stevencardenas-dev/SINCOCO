@@ -22,15 +22,32 @@ export const ESTADOS_ACTA = ['PENDIENTE', 'FIRMADA']
 
 const num = (valor) => Number(valor ?? 0)
 
-/** ¿El trabajador del usuario es destinatario o responsable del proyecto/actividad? */
-export function puedeFirmar(acta, trabajadorId) {
+// decimal(12,2): más dígitos desbordan la columna.
+const CANTIDAD_MAXIMA = 9_999_999_999.99
+
+/**
+ * ¿Puede firmar? El destinatario de la salida, o el responsable del proyecto o de
+ * la actividad cuando su cuenta es de maestro de obra (criterio 2).
+ */
+export function puedeFirmar(acta, trabajadorId, rol) {
   if (!acta || !trabajadorId) return false
   const id = Number(trabajadorId)
-  return [
-    acta.entregado_a_trabajador_id,
-    acta.proyecto_responsable_id,
-    acta.actividad_responsable_id,
-  ].some((responsable) => responsable !== null && responsable !== undefined && Number(responsable) === id)
+  const es = (otro) => otro !== null && otro !== undefined && Number(otro) === id
+  if (es(acta.entregado_a_trabajador_id)) return true
+  return rol === 'MAESTRO_OBRA' && (es(acta.proyecto_responsable_id) || es(acta.actividad_responsable_id))
+}
+
+/** Cantidad recibida indicada de forma explícita; un campo vacío no vale como cero. */
+function cantidadRecibida(valor, material, detalleId) {
+  const rechazar = (mensaje) => {
+    throw new AppError(mensaje, 400, `cantidad_${detalleId}`)
+  }
+  const indicada = typeof valor === 'number' || (typeof valor === 'string' && valor.trim() !== '')
+  if (!indicada) rechazar(`Indique la cantidad recibida de ${material}`)
+  const n = Number(valor)
+  if (!Number.isFinite(n) || n < 0 || n > CANTIDAD_MAXIMA) rechazar(`La cantidad recibida de ${material} no es válida`)
+  if (Math.round(n * 100) / 100 !== n) rechazar(`La cantidad recibida de ${material} admite como máximo 2 decimales`)
+  return n
 }
 
 /**
@@ -53,10 +70,7 @@ export function validarLineas(acta, detalles = []) {
     if (vistas.has(detalleId)) throw new AppError('Hay una línea repetida en el acta', 400, 'detalles')
     vistas.add(detalleId)
 
-    const recibida = Number(entrada.cantidad_recibida)
-    if (!Number.isFinite(recibida) || recibida < 0) {
-      throw new AppError(`La cantidad recibida de ${linea.material} no es válida`, 400, `cantidad_${detalleId}`)
-    }
+    const recibida = cantidadRecibida(entrada.cantidad_recibida, linea.material, detalleId)
     const observacion = entrada.observacion === undefined || entrada.observacion === null
       ? null
       : String(entrada.observacion).trim() || null
@@ -97,17 +111,42 @@ export async function listarActas(filtros = {}, usuario = null) {
     }
   }
 
-  // Bodega, gerente y administrador consultan todas las actas; el maestro, las
-  // de los proyectos donde participa.
+  const actas = await actaRepository.listar({ estado, salidaId, alcance: await alcanceDeConsulta(usuario) })
+  return marcarFirmables(actas, usuario)
+}
+
+// Bodega, gerente y administrador consultan todas las actas; el maestro, las de
+// los proyectos donde participa y las salidas que le entregaron.
+async function alcanceDeConsulta(usuario) {
   const sinRestringir = ['ADMINISTRADOR', 'GERENTE', 'ENCARGADO_BODEGA'].includes(usuario?.rol)
-  const alcance = sinRestringir ? null : await alcanceDeUsuario(usuario)
-  return actaRepository.listar({ estado, salidaId, alcance })
+  return sinRestringir ? null : alcanceDeUsuario(usuario)
+}
+
+/** Añade `puede_firmar` según la ficha y el rol de quien consulta. */
+async function marcarFirmables(actas, usuario) {
+  const cuenta = usuario?.id ? await usuarioRepository.findParaAcceso(usuario.id) : null
+  return actas.map((acta) => ({
+    ...acta,
+    puede_firmar: acta.estado === 'PENDIENTE' && puedeFirmar(acta, cuenta?.trabajador_id, cuenta?.rol),
+  }))
 }
 
 export async function obtenerActa(id) {
-  const acta = await actaRepository.findById(Number(id))
+  const numero = Number(id)
+  const acta = Number.isInteger(numero) && numero > 0 ? await actaRepository.findById(numero) : null
   if (!acta) throw new AppError('El acta de recepción no existe', 404)
   return acta
+}
+
+/** Consulta de un acta con el mismo alcance que el listado. */
+export async function consultarActa(id, usuario = null) {
+  const acta = await obtenerActa(id)
+  const alcance = await alcanceDeConsulta(usuario)
+  if (alcance && !alcance.total) {
+    const visibles = await actaRepository.listar({ id: acta.id, alcance })
+    if (visibles.length === 0) throw new AppError('No tiene acceso a esta acta de recepción', 403)
+  }
+  return (await marcarFirmables([acta], usuario))[0]
 }
 
 export async function firmarActa(id, body = {}, ctx = {}) {
@@ -117,8 +156,7 @@ export async function firmarActa(id, body = {}, ctx = {}) {
   }
 
   const cuenta = ctx.usuarioId ? await usuarioRepository.findParaAcceso(ctx.usuarioId) : null
-  const trabajadorId = cuenta?.trabajador_id ?? null
-  if (!puedeFirmar(acta, trabajadorId)) {
+  if (!puedeFirmar(acta, cuenta?.trabajador_id, cuenta?.rol)) {
     throw new AppError(
       'Solo el destinatario de la salida o el maestro responsable del proyecto o de la actividad puede firmar el acta',
       403,
@@ -131,19 +169,9 @@ export async function firmarActa(id, body = {}, ctx = {}) {
     (l) => l.cantidad_recibida !== num(acta.detalles.find((d) => Number(d.id) === l.detalle_id).cantidad_despachada),
   )
 
-  const resultado = await actaRepository.firmar(acta.id, {
-    usuarioId: ctx.usuarioId,
-    observaciones,
-    lineas,
-  })
-  if (!resultado.aplicada) {
-    throw resultado.inexistente
-      ? new AppError('El acta de recepción no existe', 404)
-      : new AppError('El acta ya fue firmada y no admite modificaciones', 409, 'estado')
-  }
-
   // Criterio 6: toda diferencia entre lo despachado y lo recibido alerta a bodega.
-  if (diferencias.length > 0) {
+  // La alerta se guarda en la misma transacción: o quedan firma y alerta, o nada.
+  const alertarBodega = async (conn) => {
     const detalle = diferencias
       .map((l) => {
         const linea = acta.detalles.find((d) => Number(d.id) === l.detalle_id)
@@ -156,12 +184,24 @@ export async function firmarActa(id, body = {}, ctx = {}) {
       descripcion: `El acta se firmó con diferencias: ${detalle}.`,
       referenciaId: acta.id,
       tablaReferencia: 'actas_recepcion',
-    })
+    }, conn)
     await actaRepository.notificarBodega({
       actaId: acta.id,
       titulo: `Diferencia en la recepción de ${acta.comprobante}`,
       mensaje: `${acta.proyecto} · ${detalle}`,
-    })
+    }, conn)
+  }
+
+  const resultado = await actaRepository.firmar(acta.id, {
+    usuarioId: ctx.usuarioId,
+    observaciones,
+    lineas,
+    alFirmar: diferencias.length > 0 ? alertarBodega : null,
+  })
+  if (!resultado.aplicada) {
+    throw resultado.inexistente
+      ? new AppError('El acta de recepción no existe', 404)
+      : new AppError('El acta ya fue firmada y no admite modificaciones', 409, 'estado')
   }
 
   await bitacora({

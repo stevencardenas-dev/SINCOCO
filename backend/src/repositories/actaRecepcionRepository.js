@@ -62,23 +62,25 @@ async function conDetalles(actas) {
 }
 
 /**
- * Lista las actas con filtros. `alcance` limita al maestro a los proyectos donde
- * es responsable o está asignado (el acta también le llega si es responsable de
- * la actividad); bodega, gerente y administrador ven todas.
+ * Lista las actas con filtros. `alcance` limita al maestro a las salidas que le
+ * entregaron y a los proyectos donde es responsable o está asignado (el acta
+ * también le llega si es responsable de una actividad); bodega, gerente y
+ * administrador ven todas.
  */
-export async function listar({ estado = '', salidaId = null, alcance = null } = {}) {
+export async function listar({ id = null, estado = '', salidaId = null, alcance = null } = {}) {
   const condiciones = []
   const params = []
+  if (id) { condiciones.push('a.id = ?'); params.push(id) }
   if (estado) { condiciones.push('a.estado = ?'); params.push(estado) }
   if (salidaId) { condiciones.push('a.salida_id = ?'); params.push(salidaId) }
   if (alcance && !alcance.total) {
-    condiciones.push(`(p.responsable_id = ? OR EXISTS (
+    condiciones.push(`(s.entregado_a_trabajador_id = ? OR p.responsable_id = ? OR EXISTS (
       SELECT 1 FROM asignaciones_personal ap
        WHERE ap.proyecto_id = p.id AND ap.trabajador_id = ? AND ap.estado = 'ACTIVO')
       OR EXISTS (
       SELECT 1 FROM actividades ac2 JOIN etapas_proyecto e2 ON e2.id = ac2.etapa_id
        WHERE e2.proyecto_id = p.id AND ac2.responsable_id = ? AND ac2.activo = 1))`)
-    params.push(alcance.trabajadorId ?? 0, alcance.trabajadorId ?? 0, alcance.trabajadorId ?? 0)
+    params.push(...Array(4).fill(alcance.trabajadorId ?? 0))
   }
   const [rows] = await pool.query(
     `${SELECT} ${condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : ''}
@@ -95,9 +97,10 @@ export async function findById(id) {
 
 /**
  * Firma el acta y sus líneas. Devuelve `{ aplicada }`; si el acta ya estaba
- * firmada (o no existe) no toca nada.
+ * firmada (o no existe) no toca nada. `alFirmar(conn)` corre dentro de la misma
+ * transacción.
  */
-export async function firmar(id, { usuarioId, observaciones = null, lineas = [] }) {
+export async function firmar(id, { usuarioId, observaciones = null, lineas = [], alFirmar = null }) {
   const conn = await pool.getConnection()
   try {
     await conn.beginTransaction()
@@ -120,6 +123,7 @@ export async function firmar(id, { usuarioId, observaciones = null, lineas = [] 
         WHERE id = ?`,
       [usuarioId ?? null, observaciones, id],
     )
+    if (alFirmar) await alFirmar(conn)
     await conn.commit()
     return { aplicada: true }
   } catch (err) {
@@ -131,13 +135,13 @@ export async function firmar(id, { usuarioId, observaciones = null, lineas = [] 
 }
 
 /** Bodega recibe el aviso de diferencia dentro de la aplicación. */
-export async function notificarBodega({ actaId, titulo, mensaje }) {
-  const [usuarios] = await pool.query(
+export async function notificarBodega({ actaId, titulo, mensaje }, conn = pool) {
+  const [usuarios] = await conn.query(
     `SELECT u.id FROM usuarios u JOIN roles r ON r.id = u.rol_id
       WHERE r.nombre = 'ENCARGADO_BODEGA' AND u.activo = 1 AND u.estado = 'ACTIVO'`,
   )
   for (const u of usuarios) {
-    await pool.query(
+    await conn.query(
       `INSERT INTO notificaciones (usuario_id, titulo, mensaje, referencia_id, tabla_referencia)
        VALUES (?, ?, ?, ?, 'actas_recepcion')`,
       [u.id, titulo, mensaje, actaId],

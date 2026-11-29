@@ -66,6 +66,9 @@ export async function alertasSinAtender() {
                 SELECT sm.proyecto_id FROM solicitudes_materiales sm WHERE sm.id = a.referencia_id)
               WHEN 'servicios_externos' THEN (
                 SELECT se.proyecto_id FROM servicios_externos se WHERE se.id = a.referencia_id)
+              WHEN 'actas_recepcion' THEN (
+                SELECT sa.proyecto_id FROM actas_recepcion ar
+                  JOIN salidas_materiales sa ON sa.id = ar.salida_id WHERE ar.id = a.referencia_id)
               ELSE NULL
             END AS proyecto_id
        FROM alertas a
