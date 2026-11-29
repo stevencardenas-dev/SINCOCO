@@ -4,19 +4,24 @@ import { pool } from '../db/pool.js'
  * Repositorio de `consolidaciones_costo` (HU-15).
  *
  * El costo real de un proyecto se arma con las tres fuentes del criterio:
- * materiales despachados (cantidad × costo unitario del momento), servicios
- * externos contratados (valor_contratado) y órdenes de compra (monto_total),
- * sin contar las canceladas ni las dadas de baja.
+ * materiales despachados (cantidad × costo unitario del momento) menos las
+ * devoluciones aptas (HU-09), servicios externos contratados (valor_contratado)
+ * y órdenes de compra (monto_total), sin contar las canceladas ni las dadas de baja.
  */
 
 /** Suma de las tres fuentes para un proyecto. */
 export async function costosDeProyecto(proyectoId) {
   const [[fila]] = await pool.query(
     `SELECT
-       (SELECT COALESCE(SUM(d.cantidad_despachada * d.costo_unitario_momento), 0)
-          FROM detalles_salida_materiales d
-          JOIN salidas_materiales s ON s.id = d.salida_id
-         WHERE s.proyecto_id = ?) AS materiales,
+       GREATEST(
+         (SELECT COALESCE(SUM(d.cantidad_despachada * d.costo_unitario_momento), 0)
+            FROM detalles_salida_materiales d
+            JOIN salidas_materiales s ON s.id = d.salida_id
+           WHERE s.proyecto_id = ?)
+         - (SELECT COALESCE(SUM(dv.cantidad * dv.costo_unitario), 0)
+              FROM devoluciones_materiales dv
+             WHERE dv.proyecto_id = ? AND dv.apto = 1),
+         0) AS materiales,
        (SELECT COALESCE(SUM(valor_contratado), 0)
           FROM servicios_externos
          WHERE proyecto_id = ? AND estado <> 'CANCELADO'
@@ -24,7 +29,7 @@ export async function costosDeProyecto(proyectoId) {
        (SELECT COALESCE(SUM(monto_total), 0)
           FROM ordenes_compra
          WHERE proyecto_id = ? AND activo = 1 AND estado <> 'CANCELADA') AS ordenes_compra`,
-    [proyectoId, proyectoId, proyectoId],
+    [proyectoId, proyectoId, proyectoId, proyectoId],
   )
   return fila
 }
@@ -106,13 +111,14 @@ export async function resumenPorProyecto({ estado = '', proyectoId = null, alcan
             p.porcentaje_avance_total,
             c.costo_materiales, c.costo_servicios, c.costo_ordenes_compra,
             c.costo_real, c.desviacion_porcentaje, c.consolidado_en,
-            c.presupuesto_inicial AS presupuesto_consolidado
+            c.presupuesto_inicial AS presupuesto_consolidado, uc.username AS consolidado_por
        FROM proyectos p
        LEFT JOIN consolidaciones_costo c
               ON c.id = (SELECT c2.id FROM consolidaciones_costo c2
                           WHERE c2.proyecto_id = p.id
                           ORDER BY c2.consolidado_en DESC, c2.id DESC
                           LIMIT 1)
+       LEFT JOIN usuarios uc ON uc.id = c.consolidado_por_usuario_id
       WHERE ${condiciones.join(' AND ')}
       ORDER BY p.codigo`,
     params,

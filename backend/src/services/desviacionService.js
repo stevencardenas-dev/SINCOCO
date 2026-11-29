@@ -84,7 +84,8 @@ export async function listarDesviaciones(filtros = {}, usuario = null) {
       codigo: p.codigo,
       nombre: p.nombre,
       estado: p.estado,
-      presupuesto_inicial: num(p.presupuesto_inicial),
+      // El del corte: es con el que se calculó la desviación (el actual pudo editarse después).
+      presupuesto_inicial: num(conDatos ? (p.presupuesto_consolidado ?? p.presupuesto_inicial) : p.presupuesto_inicial),
       desglose: {
         materiales: conDatos ? num(p.costo_materiales) : null,
         servicios_externos: conDatos ? num(p.costo_servicios) : null,
@@ -94,6 +95,7 @@ export async function listarDesviaciones(filtros = {}, usuario = null) {
       desviacion_porcentaje: desviacion,
       semaforo: conDatos ? semaforo(desviacion, umbrales) : 'SIN_DATOS',
       consolidado_en: p.consolidado_en ?? null,
+      consolidado_por: p.consolidado_por ?? null,
       sin_datos: !conDatos,
       advertencia: conDatos
         ? null
@@ -106,7 +108,8 @@ export async function listarDesviaciones(filtros = {}, usuario = null) {
   const ultima = conDatos
     .map((p) => p.consolidado_en)
     .filter(Boolean)
-    .sort()
+    // Por instante, no como texto: un objeto Date ordenado como cadena va por el nombre del día.
+    .sort((a, b) => new Date(a) - new Date(b))
     .at(-1) ?? null
 
   return {

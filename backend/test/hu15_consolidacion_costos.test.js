@@ -116,3 +116,14 @@ describe('resumenCostos y consolidación programada', () => {
     assert.equal(r.resultados[0].proyecto.codigo, 'PR-01')
   })
 })
+
+describe('consolidación programada', () => {
+  test('con soloVencidos no repite un corte de hoy', async () => {
+    const original = estado.proyectos
+    estado.proyectos = original.map((p) => ({ ...p, consolidado_en: new Date() }))
+    assert.equal((await consolidarTodos({}, { soloVencidos: true })).consolidados, 0)
+    estado.proyectos = original.map((p) => ({ ...p, consolidado_en: new Date(Date.now() - 25 * 3600 * 1000) }))
+    assert.equal((await consolidarTodos({}, { soloVencidos: true })).consolidados, 1)
+    estado.proyectos = original
+  })
+})
