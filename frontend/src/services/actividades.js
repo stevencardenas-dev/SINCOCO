@@ -6,7 +6,7 @@ export const actividadesApi = {
   /** Pendiente → en curso. */
   iniciar: (id) => datos(api.patch(`/actividades/${id}/iniciar`)),
   /** En curso → finalizada. */
-  finalizar: (id) => datos(api.patch(`/actividades/${id}/finalizar`)),
+  finalizar: (id, cuerpo) => datos(api.patch(`/actividades/${id}/finalizar`, cuerpo)),
   /** HU-21: marca o desmarca un criterio de aceptación (devuelve el avance recalculado de la actividad, la etapa y el proyecto). */
   registrarAvance: (id, cuerpo) => datos(api.post(`/actividades/${id}/avance`, cuerpo)),
   /** HU-21: criterios de aceptación de la actividad. */

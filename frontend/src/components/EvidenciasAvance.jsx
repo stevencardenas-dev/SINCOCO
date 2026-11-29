@@ -10,6 +10,7 @@ import { fmtFechaHora } from '../lib/format.js'
  * Se adjuntan JPG, PNG, WEBP o PDF de hasta 3 MB sobre el último corte de
  * avance; la lista muestra tipo, fecha, quién la subió y deja abrirla o
  * eliminarla. Los límites los valida el backend, aquí solo se avisan.
+ * Con `soloLectura` solo se consultan.
  */
 const MAXIMO = 3 * 1024 * 1024
 const ACEPTADOS = '.jpg,.jpeg,.png,.webp,.pdf'
@@ -20,7 +21,10 @@ const peso = (bytes) => {
   return n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`
 }
 
-export default function EvidenciasAvance({ actividadId, onCambio }) {
+// «application/pdf» → «PDF», «image/jpeg» → «JPEG».
+const formato = (tipo) => String(tipo ?? '').split('/').pop().toUpperCase()
+
+export default function EvidenciasAvance({ actividadId, soloLectura = false }) {
   const [evidencias, setEvidencias] = useState(null)
   const [categoria, setCategoria] = useState('FOTO')
   const [subiendo, setSubiendo] = useState(false)
@@ -45,15 +49,15 @@ export default function EvidenciasAvance({ actividadId, onCambio }) {
     evento.target.value = ''
     if (archivos.length === 0) return
     setError('')
+    setSubiendo(true)
+    // Cada archivo se intenta por separado: uno rechazado no frena a los demás.
+    const fallos = []
     for (const archivo of archivos) {
       if (archivo.size > MAXIMO) {
-        setError(`${archivo.name} supera el máximo de 3 MB.`)
-        return
+        fallos.push(`${archivo.name} supera el máximo de 3 MB.`)
+        continue
       }
-    }
-    setSubiendo(true)
-    try {
-      for (const archivo of archivos) {
+      try {
         await evidenciasApi.subir({
           actividad_id: actividadId,
           nombre_archivo: archivo.name,
@@ -61,21 +65,19 @@ export default function EvidenciasAvance({ actividadId, onCambio }) {
           categoria,
           contenido: await archivoABase64(archivo),
         })
+      } catch (err) {
+        fallos.push(`${archivo.name}: ${mensajeError(err, 'No se pudo adjuntar la evidencia.')}`)
       }
-      cargar()
-      onCambio?.()
-    } catch (err) {
-      setError(mensajeError(err, 'No se pudo adjuntar la evidencia.'))
-    } finally {
-      setSubiendo(false)
     }
+    setError(fallos.join('\n'))
+    cargar()
+    setSubiendo(false)
   }
 
   const eliminar = async (evidencia) => {
     try {
       await evidenciasApi.eliminar(evidencia.id)
       cargar()
-      onCambio?.()
     } catch (err) {
       setError(mensajeError(err, 'No se pudo eliminar la evidencia.'))
     }
@@ -85,25 +87,27 @@ export default function EvidenciasAvance({ actividadId, onCambio }) {
     <section className="rounded-xl border border-slate-200 bg-slate-50/60 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="label mb-0">Evidencias de avance</p>
-        <div className="flex items-center gap-2">
-          <select className="input h-8 py-0 text-xs" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-            {CATEGORIAS.map((c) => (
-              <option key={c} value={c}>
-                {c.charAt(0) + c.slice(1).toLowerCase()}
-              </option>
-            ))}
-          </select>
-          <label className={`btn-ghost text-xs ${subiendo ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}>
-            {subiendo ? 'Subiendo…' : 'Adjuntar'}
-            <input type="file" className="sr-only" accept={ACEPTADOS} multiple onChange={adjuntar} disabled={subiendo} />
-          </label>
-        </div>
+        {!soloLectura && (
+          <div className="flex items-center gap-2">
+            <select className="input h-8 py-0 text-xs" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+              {CATEGORIAS.map((c) => (
+                <option key={c} value={c}>
+                  {c.charAt(0) + c.slice(1).toLowerCase()}
+                </option>
+              ))}
+            </select>
+            <label className={`btn-ghost text-xs ${subiendo ? 'pointer-events-none opacity-60' : 'cursor-pointer'}`}>
+              {subiendo ? 'Subiendo…' : 'Adjuntar'}
+              <input type="file" className="sr-only" accept={ACEPTADOS} multiple onChange={adjuntar} disabled={subiendo} />
+            </label>
+          </div>
+        )}
       </div>
 
-      <p className="mt-1 text-xs text-slate-500">JPG, PNG, WEBP o PDF · máximo 3 MB por archivo.</p>
+      {!soloLectura && <p className="mt-1 text-xs text-slate-500">JPG, PNG, WEBP o PDF · máximo 3 MB por archivo.</p>}
 
       {error && (
-        <p role="alert" className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-rose-200">
+        <p role="alert" className="mt-2 whitespace-pre-line rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-rose-200 [overflow-wrap:anywhere]">
           {error}
         </p>
       )}
@@ -127,12 +131,15 @@ export default function EvidenciasAvance({ actividadId, onCambio }) {
                   {e.nombre_archivo}
                 </button>
                 <p className="text-xs text-slate-500">
-                  {e.categoria ?? 'FOTO'} · {peso(e.tamano_bytes)} · {e.subido_por} · {fmtFechaHora(e.subido_en)}
+                  {formato(e.tipo_archivo)} · {e.categoria ?? 'FOTO'} · {peso(e.tamano_bytes)} · {e.subido_por} ·{' '}
+                  {fmtFechaHora(e.subido_en)}
                 </p>
               </div>
-              <button type="button" className="btn-accion btn-accion-peligro" onClick={() => setPorEliminar(e)}>
-                Eliminar
-              </button>
+              {!soloLectura && (
+                <button type="button" className="btn-accion btn-accion-peligro" onClick={() => setPorEliminar(e)}>
+                  Eliminar
+                </button>
+              )}
             </li>
           ))}
         </ul>

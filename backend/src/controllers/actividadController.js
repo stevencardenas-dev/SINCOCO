@@ -59,6 +59,6 @@ export const iniciar = asyncHandler(async (req, res) => {
 
 /** PATCH /api/actividades/:id/finalizar -> «Finalizar»: pasa a Finalizado. */
 export const finalizar = asyncHandler(async (req, res) => {
-  const actividad = await finalizarActividad(req.params.id, contexto(req))
+  const actividad = await finalizarActividad(req.params.id, contexto(req), req.body)
   return res.json({ message: 'Actividad finalizada', actividad })
 })

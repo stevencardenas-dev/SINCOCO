@@ -100,6 +100,14 @@ describe('subir evidencia', () => {
     )
   })
 
+  test('rechaza un nombre de más de 255 caracteres sin guardarlo', async () => {
+    await assert.rejects(
+      () => subirEvidencia(5, { nombre_archivo: `${'x'.repeat(252)}.png`, tipo_archivo: 'image/png', contenido: PNG }),
+      (e) => e.statusCode === 400 && e.campo === 'nombre_archivo',
+    )
+    assert.equal(estado.filas.length, 0)
+  })
+
   test('rechaza archivos de más de 3 MB', async () => {
     const grande = Buffer.alloc(PESO_MAXIMO + 10, 1).toString('base64')
     await assert.rejects(

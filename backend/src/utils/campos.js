@@ -40,6 +40,7 @@ export const LARGO = {
   responsable_externo: 100,
   titulo_incidencia: 150,
   evidencia_incidencia: 500,
+  nombre_archivo: 255,
   // Las columnas TEXT no tienen tope en la base; este es un límite de cordura
   // para que nadie meta un libro por la API.
   texto_largo: 5000,
