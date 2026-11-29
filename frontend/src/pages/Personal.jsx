@@ -118,8 +118,11 @@ const ordenar = (lista, orden) => {
 
 const CATALOGO_VACIO = { nombre: '', descripcion: '', categoria: '', operativo: false }
 
-/** Opciones de un catálogo agrupadas por categoría (<optgroup>). */
-function OpcionesAgrupadas({ filas, tipo }) {
+/**
+ * Opciones de un catálogo agrupadas por categoría (<optgroup>). Es una función y
+ * no un componente porque SelectBuscable lee sus hijos sin renderizarlos.
+ */
+function opcionesAgrupadas(filas, tipo) {
   return agruparPorCategoria(filas, tipo).map(({ categoria, items }) => (
     <optgroup key={categoria} label={categoria}>
       {items.map((f) => (
@@ -552,7 +555,7 @@ export default function Personal() {
                 onChange={(e) => cambiarFiltro('cargo_id', e.target.value)}
               >
                 <option value="">Todos</option>
-                <OpcionesAgrupadas filas={cargos} tipo="cargos" />
+                {opcionesAgrupadas(cargos, 'cargos')}
               </SelectBuscable>
             </div>
             {/* CU-04 · Alt 2: el personal se filtra por especialidad para tareas específicas. */}
@@ -567,7 +570,7 @@ export default function Personal() {
                 onChange={(e) => cambiarFiltro('especialidad_id', e.target.value)}
               >
                 <option value="">Todas</option>
-                <OpcionesAgrupadas filas={especialidades} tipo="especialidades" />
+                {opcionesAgrupadas(especialidades, 'especialidades')}
               </SelectBuscable>
             </div>
           </div>
@@ -759,7 +762,7 @@ export default function Personal() {
                 required
               >
                 <option value="">Seleccione un cargo…</option>
-                <OpcionesAgrupadas filas={cargos} tipo="cargos" />
+                {opcionesAgrupadas(cargos, 'cargos')}
                 {puedeCatalogos && <option value="__nuevo__">+ Registrar un cargo nuevo…</option>}
               </SelectBuscable>
               <p className={`mt-1 text-xs ${cargoRetirado ? 'text-amber-700' : 'text-slate-500'}`}>
@@ -789,7 +792,7 @@ export default function Personal() {
                 }}
               >
                 <option value="">Sin especialidad</option>
-                <OpcionesAgrupadas filas={especialidades} tipo="especialidades" />
+                {opcionesAgrupadas(especialidades, 'especialidades')}
                 {puedeCatalogos && <option value="__nuevo__">+ Registrar una especialidad nueva…</option>}
               </SelectBuscable>
               <p className="mt-1 text-xs text-slate-500">
