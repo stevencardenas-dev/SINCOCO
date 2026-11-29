@@ -1,5 +1,6 @@
 import * as dashboardRepository from '../repositories/dashboardRepository.js'
 import { alcanceDeUsuario } from './accesoService.js'
+import { rolTienePermiso } from '../middleware/permisos.js'
 import { AppError } from '../utils/AppError.js'
 import { ESTADOS_PROYECTO } from '../utils/estadosProyecto.js'
 
@@ -19,7 +20,24 @@ import { ESTADOS_PROYECTO } from '../utils/estadosProyecto.js'
 // MySQL devuelve los DECIMAL como texto; el frontend necesita números.
 const num = (valor) => Number(valor ?? 0)
 
-export async function obtenerResumen() {
+/** HU-16: «mis proyectos». El gerente ve en el panel solo los suyos, igual que en costos. */
+const alcanceDelPanel = (usuario) =>
+  alcanceDeUsuario(usuario, { soloPropios: usuario?.rol === 'GERENTE' })
+
+/**
+ * El resumen son totales de toda la constructora: cada sección se entrega solo a
+ * quien ve todos los proyectos o tiene el permiso del módulo; el resto va en null.
+ */
+export async function obtenerResumen(usuario = null) {
+  const puede = (permiso) => rolTienePermiso(usuario?.rol, permiso)
+  const { total: veTodo } = await alcanceDelPanel(usuario)
+  const ve = {
+    proyectos: veTodo,
+    costos: veTodo && (await puede('costos.listar')),
+    inventario: await puede('materiales.listar'),
+    personal: veTodo && (await puede('trabajadores.listar')),
+    incidencias: veTodo && (await puede('incidencias.listar')),
+  }
   const proyectos = await dashboardRepository.totalesProyectos()
   const porEstado = await dashboardRepository.proyectosPorEstado()
   const avance = await dashboardRepository.avanceProyectos()
@@ -33,7 +51,7 @@ export async function obtenerResumen() {
   const incidencias = await dashboardRepository.totalesIncidencias()
   const ultimasIncidencias = await dashboardRepository.ultimasIncidenciasAbiertas()
 
-  return {
+  const completo = {
     generado_en: new Date().toISOString(),
     proyectos: {
       total: num(proyectos.total),
@@ -83,6 +101,12 @@ export async function obtenerResumen() {
       ultimas: ultimasIncidencias,
     },
   }
+
+  if (!ve.costos) completo.proyectos.presupuesto_activos = null
+  for (const [seccion, visible] of Object.entries(ve)) {
+    if (!visible) completo[seccion] = null
+  }
+  return completo
 }
 
 /**
@@ -152,11 +176,16 @@ function validarFiltros(filtros = {}) {
 
 export async function obtenerIndicadores(filtros = {}, usuario = null) {
   const { proyectoId, estado, desde, hasta } = validarFiltros(filtros)
-  const alcance = await alcanceDeUsuario(usuario)
+  const alcance = await alcanceDelPanel(usuario)
+  const puede = (permiso) => rolTienePermiso(usuario?.rol, permiso)
+  const veProyectos = await puede('proyectos.listar')
+  const veCostos = await puede('costos.listar')
+  const veInventario = await puede('materiales.listar')
+  const veHerramientas = await puede('prestamos_herramientas.listar')
 
-  const filas = await dashboardRepository.indicadoresProyectos({
-    proyectoId, estado, desde, hasta, alcance,
-  })
+  const filas = veProyectos
+    ? await dashboardRepository.indicadoresProyectos({ proyectoId, estado, desde, hasta, alcance })
+    : []
   const proyectos = filas.map((p) => ({
     id: Number(p.id),
     codigo: p.codigo,
@@ -175,15 +204,21 @@ export async function obtenerIndicadores(filtros = {}, usuario = null) {
     sin_datos: p.consolidado_en === null || p.consolidado_en === undefined,
   }))
 
-  // Alertas: las pendientes de los proyectos que el usuario puede ver. Las de
-  // inventario no cuelgan de un proyecto, así que solo se muestran a quien ve
-  // todos los proyectos (gerente y administrador).
+  // Alertas según el rol (criterio 2). Con algún filtro, solo las de los proyectos
+  // filtrados; sin filtros, además las de inventario y herramientas para quien
+  // gestiona esos módulos, y todas para quien ve todos los proyectos.
   const idsVisibles = new Set(proyectos.map((p) => p.id))
-  const alertas = (await dashboardRepository.alertasSinAtender()).filter((a) => {
-    if (proyectoId) return Number(a.proyecto_id) === proyectoId
-    if (alcance.total) return true
-    return a.proyecto_id !== null && idsVisibles.has(Number(a.proyecto_id))
-  })
+  const hayFiltro = Boolean(proyectoId || estado || desde || hasta)
+  const relevante = (a) => {
+    const deProyectoVisible = a.proyecto_id !== null && idsVisibles.has(Number(a.proyecto_id))
+    if (hayFiltro) return deProyectoVisible && (!proyectoId || Number(a.proyecto_id) === proyectoId)
+    if (alcance.total || deProyectoVisible) return true
+    // Al gerente le siguen llegando las alertas que no son de ningún proyecto (inventario).
+    if (usuario?.rol === 'GERENTE' && a.proyecto_id === null) return true
+    if (veInventario && (a.proyecto_id === null || a.tabla_referencia === 'solicitudes_materiales')) return true
+    return veHerramientas && a.tabla_referencia === 'prestamos_herramientas'
+  }
+  const alertas = (await dashboardRepository.alertasSinAtender()).filter(relevante)
 
   const porTipo = new Map()
   for (const a of alertas) porTipo.set(a.tipo, (porTipo.get(a.tipo) ?? 0) + 1)
@@ -192,11 +227,15 @@ export async function obtenerIndicadores(filtros = {}, usuario = null) {
     generado_en: new Date().toISOString(),
     filtros: { proyecto_id: proyectoId, estado: estado || null, desde, hasta },
     avance_total: avanceTotal(proyectos),
-    proyectos,
+    ve: { proyectos: veProyectos, costos: veCostos },
+    // Las cifras de dinero solo viajan a quien puede consultar costos.
+    proyectos: veCostos
+      ? proyectos
+      : proyectos.map((p) => ({ ...p, presupuesto_inicial: null, costo_real: null, desviacion_porcentaje: null, consolidado_en: null })),
     alertas: {
       total: alertas.length,
       por_tipo: [...porTipo].map(([tipo, total]) => ({ tipo, total })).sort((a, b) => b.total - a.total),
-      activas: alertas.slice(0, 8).map((a) => ({
+      activas: alertas.slice(0, 50).map((a) => ({
         id: Number(a.id),
         tipo: a.tipo,
         titulo: a.titulo,
@@ -205,7 +244,7 @@ export async function obtenerIndicadores(filtros = {}, usuario = null) {
         creada_en: a.creada_en,
       })),
     },
-    advertencias: proyectos
+    advertencias: (veCostos ? proyectos : [])
       .filter((p) => p.sin_datos)
       .map((p) => `${p.codigo} no tiene costos consolidados: su indicador de costo se muestra vacío.`),
   }

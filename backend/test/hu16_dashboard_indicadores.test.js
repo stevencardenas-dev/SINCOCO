@@ -23,6 +23,11 @@ mock.module('../src/repositories/dashboardRepository.js', {
 mock.module('../src/services/accesoService.js', {
   namedExports: { alcanceDeUsuario: async () => estado.alcance },
 })
+// Permisos del rol que consulta; por defecto, proyectos y costos.
+const permisos = new Set(['proyectos.listar', 'costos.listar'])
+mock.module('../src/middleware/permisos.js', {
+  namedExports: { rolTienePermiso: async (_rol, permiso) => permisos.has(permiso) },
+})
 
 const { avanceTotal, obtenerIndicadores } = await import('../src/services/dashboardService.js')
 
@@ -162,5 +167,40 @@ describe('obtenerIndicadores', () => {
 
     assert.equal(r.alertas.total, 1)
     assert.equal(r.filtros.proyecto_id, 1)
+  })
+})
+
+describe('lo que ve cada rol', () => {
+  const alertas = [
+    { id: 1, tipo: 'STOCK_MINIMO', titulo: 'Cemento', proyecto_id: null, tabla_referencia: 'materiales' },
+    { id: 2, tipo: 'ACTIVIDAD_ATRASADA', titulo: 'Cimentación', proyecto_id: 99, tabla_referencia: 'actividades' },
+  ]
+
+  test('sin permiso de costos no viajan cifras de dinero', async () => {
+    permisos.delete('costos.listar')
+    const r = await obtenerIndicadores({}, { rol: 'MAESTRO_OBRA' })
+    permisos.add('costos.listar')
+    assert.equal(r.ve.costos, false)
+    assert.ok(r.proyectos.every((p) => p.costo_real === null && p.presupuesto_inicial === null))
+    assert.deepEqual(r.advertencias, [])
+    assert.notEqual(r.avance_total, null)
+  })
+
+  test('bodega sin proyectos ve las alertas de inventario, no las de obra', async () => {
+    estado.alertas = alertas
+    estado.alcance = { total: false, trabajadorId: 5 }
+    permisos.delete('proyectos.listar')
+    permisos.add('materiales.listar')
+    const r = await obtenerIndicadores({}, { rol: 'ENCARGADO_BODEGA' })
+    permisos.add('proyectos.listar')
+    permisos.delete('materiales.listar')
+    assert.deepEqual(r.proyectos, [])
+    assert.deepEqual(r.alertas.activas.map((a) => a.id), [1])
+  })
+
+  test('con un filtro de estado solo quedan las alertas de los proyectos filtrados', async () => {
+    estado.alertas = [...alertas, { id: 3, tipo: 'ACTIVIDAD_ATRASADA', titulo: 'Muro', proyecto_id: 1, tabla_referencia: 'actividades' }]
+    const r = await obtenerIndicadores({ estado: 'EN_EJECUCION' }, { rol: 'ADMINISTRADOR' })
+    assert.deepEqual(r.alertas.activas.map((a) => a.id), [3])
   })
 })

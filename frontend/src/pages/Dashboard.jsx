@@ -1,69 +1,43 @@
-import IconoCargando from '../components/IconoCargando.jsx'
-import { COLOR } from '../lib/coloresGrafico.js'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowRightIcon,
   BellAlertIcon,
-  CheckCircleIcon,
-  CubeIcon,
+  ChartBarIcon,
   CurrencyDollarIcon,
-  ExclamationTriangleIcon,
   FolderIcon,
-  InboxIcon,
   MoonIcon,
+  PhotoIcon,
   SunIcon,
-  UsersIcon,
 } from '@heroicons/react/24/outline'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import StatCard from '../components/StatCard.jsx'
 import BotonActualizar from '../components/BotonActualizar.jsx'
+import AlertaFormulario from '../components/AlertaFormulario.jsx'
+import IconoCargando from '../components/IconoCargando.jsx'
+import Pestanas from '../components/Pestanas.jsx'
+import NombreProyecto from '../components/NombreProyecto.jsx'
 import EvidenciasRecientes from '../components/EvidenciasRecientes.jsx'
-import IndicadoresGerenciales from '../components/IndicadoresGerenciales.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { dashboardApi } from '../services/dashboard'
 import { useRecurso } from '../hooks/useRecurso'
-import {
-  estadoIncidente,
-  estadoProyecto,
-  fmtCOP,
-  fmtCOPCompacto,
-  fmtFecha,
-  fmtFechaHora,
-  severidadIncidente,
-} from '../lib/format.js'
+import { fmtCOP, fmtCOPCompacto, fmtFecha, fmtFechaHora } from '../lib/format.js'
 
 /**
- * Panel de inicio (RF04 · RF09 · RF22 · RF26).
+ * Panel de inicio (HU-16 · HU-22).
  *
- * Todos los indicadores se calculan en el backend a partir de las tablas del
- * sistema (`GET /api/dashboard`). No hay cifras de demostración: si una tabla
- * está vacía, la tarjeta muestra cero y la pantalla explica que aún no hay
- * registros, en vez de rellenar el hueco con datos inventados.
+ * Una sola consulta (`GET /api/dashboard/indicadores`) con los filtros de
+ * proyecto, estado y fechas: avance total, alertas del rol y costo consolidado
+ * arriba; debajo, en pestañas, los proyectos, las alertas y las evidencias. El
+ * backend entrega a cada rol solo lo que puede consultar.
  */
-
-const etiquetaEstado = (estado) =>
-  estadoProyecto[String(estado).toLowerCase()]?.label ?? estado
-
-const resumenEstados = (porEstado) => {
-  if (porEstado.length === 0) return 'Sin proyectos registrados'
-  return porEstado.map((e) => `${e.total} en ${etiquetaEstado(e.estado).toLowerCase()}`).join(' · ')
+const ESTADOS = {
+  PLANIFICACION: 'Planificación',
+  EN_EJECUCION: 'En ejecución',
+  PAUSADO: 'Congelado',
+  FINALIZADO: 'Finalizado',
+  CANCELADO: 'Cancelado',
 }
 
-const resumenCargos = (porCargo) => {
-  if (porCargo.length === 0) return 'Sin personal registrado'
-  return porCargo
-    .slice(0, 2)
-    .map((c) => `${c.total} ${c.cargo}`)
-    .join(' · ')
-}
+const VACIOS = { proyecto_id: '', estado: '', desde: '', hasta: '' }
 
 // Saludo según la hora local del dispositivo (5-11 mañana, 12-18 tarde, resto noche).
 const saludoSegunHora = (hora) => {
@@ -72,11 +46,101 @@ const saludoSegunHora = (hora) => {
   return { texto: 'Buenas noches', noche: true }
 }
 
+const sumar = (filas, campo) => filas.reduce((s, p) => s + Number(p[campo] ?? 0), 0)
+
+function TablaProyectos({ proyectos, veCostos }) {
+  if (proyectos.length === 0) return <p className="estado-vacio">No hay proyectos con esos filtros.</p>
+  return (
+    <div className="max-h-[26rem] overflow-auto">
+      <table className="w-full min-w-[640px] text-left text-sm">
+        <thead className="tabla-cabecera sticky top-0">
+          <tr>
+            <th className="px-4 py-2 font-semibold">Proyecto</th>
+            <th className="px-4 py-2 font-semibold">Estado</th>
+            <th className="px-4 py-2 font-semibold">Avance</th>
+            {veCostos && <th className="px-4 py-2 text-right font-semibold">Costo consolidado</th>}
+            {veCostos && <th className="px-4 py-2 text-right font-semibold">Desviación</th>}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {proyectos.map((p) => (
+            <tr key={p.id}>
+              <td className="px-4 py-2">
+                <Link to={`/proyectos/${p.id}`} className="hover:underline">
+                  <NombreProyecto nombre={p.nombre} codigo={p.codigo} />
+                </Link>
+              </td>
+              <td className="px-4 py-2 text-slate-600">{ESTADOS[p.estado] ?? p.estado}</td>
+              <td className="px-4 py-2">
+                <div className="flex items-center gap-2">
+                  <div className="h-2 w-28 overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-full bg-accent-400" style={{ width: `${Math.min(100, p.avance)}%` }} />
+                  </div>
+                  <span className="tabular-nums text-slate-700">{p.avance}%</span>
+                </div>
+              </td>
+              {veCostos && (
+                <td className="px-4 py-2 text-right tabular-nums text-slate-700">
+                  {p.costo_real === null ? <span className="text-slate-500">Sin consolidar</span> : fmtCOP(p.costo_real)}
+                </td>
+              )}
+              {veCostos && (
+                <td className="px-4 py-2 text-right tabular-nums text-slate-700">
+                  {p.desviacion_porcentaje === null ? '—' : `${p.desviacion_porcentaje > 0 ? '+' : ''}${p.desviacion_porcentaje}%`}
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+function ListaAlertas({ alertas, puedeGestionar }) {
+  if (alertas.total === 0) return <p className="estado-vacio">No hay alertas pendientes.</p>
+  return (
+    <div className="p-4">
+      <ul className="max-h-[24rem] divide-y divide-slate-100 overflow-auto text-sm">
+        {alertas.activas.map((a) => (
+          <li key={a.id} className="flex items-start justify-between gap-3 py-2">
+            <div className="min-w-0">
+              <p className="font-medium text-slate-800">{a.titulo}</p>
+              <p className="text-xs text-slate-500">{a.descripcion}</p>
+            </div>
+            <span className="shrink-0 text-xs text-slate-500">{fmtFecha(a.creada_en)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+        <span>
+          {alertas.total > alertas.activas.length
+            ? `Se muestran las ${alertas.activas.length} más recientes de ${alertas.total}.`
+            : `${alertas.total} ${alertas.total === 1 ? 'alerta pendiente' : 'alertas pendientes'}.`}
+        </span>
+        {puedeGestionar && <Link to="/alertas" className="btn-ghost text-xs">Gestionar alertas</Link>}
+      </div>
+    </div>
+  )
+}
+
 export default function Dashboard() {
-  const { user } = useAuth()
-  const { datos, error, cargando, recargar } = useRecurso(dashboardApi.obtener, [], {
-    mensaje: 'No se pudieron cargar los indicadores del panel.',
-  })
+  const { user, puede } = useAuth()
+  const [filtros, setFiltros] = useState(VACIOS)
+  const [proyectos, setProyectos] = useState([])
+  const [tab, setTab] = useState('proyectos')
+  const { datos, error, cargando, recargar } = useRecurso(
+    () => dashboardApi.indicadores(filtros),
+    [JSON.stringify(filtros)],
+    { mensaje: 'No se pudieron cargar los indicadores del panel.' },
+  )
+  const puedeVerProyectos = puede('proyectos.listar')
+
+  // El selector ofrece solo los proyectos que el panel muestra a quien consulta.
+  useEffect(() => {
+    if (!puedeVerProyectos) return
+    dashboardApi.indicadores({}).then((r) => setProyectos(r.proyectos)).catch(() => setProyectos([]))
+  }, [puedeVerProyectos])
 
   const hoy = new Date().toLocaleDateString('es-CO', {
     weekday: 'long',
@@ -87,14 +151,29 @@ export default function Dashboard() {
   const hoyCapitalizado = hoy.charAt(0).toUpperCase() + hoy.slice(1)
   const saludo = saludoSegunHora(new Date().getHours())
 
-  const proyectos = datos?.proyectos
-  const inventario = datos?.inventario
-  const personal = datos?.personal
-  const costos = datos?.costos
-  const incidencias = datos?.incidencias
+  const cambiar = (campo, valor) => setFiltros((f) => ({ ...f, [campo]: valor }))
+  const hayFiltros = Object.values(filtros).some(Boolean)
+  const veProyectos = Boolean(datos?.ve.proyectos)
+  const veCostos = Boolean(datos?.ve.costos)
+  const conCosto = (datos?.proyectos ?? []).filter((p) => p.costo_real !== null)
+  const costoTotal = sumar(conCosto, 'costo_real')
+
+  const pestanas = [
+    veProyectos && { id: 'proyectos', label: 'Proyectos', icono: FolderIcon },
+    { id: 'alertas', label: 'Alertas', icono: BellAlertIcon, cuenta: datos?.alertas.total },
+    puede('avance.listar') && { id: 'evidencias', label: 'Evidencias', icono: PhotoIcon },
+  ].filter(Boolean)
+  const activa = pestanas.some((t) => t.id === tab) ? tab : pestanas[0].id
+
+  const campoFecha = (id, etiqueta, campo, limites) => (
+    <div>
+      <label htmlFor={id} className="label">{etiqueta}</label>
+      <input id={id} type="date" className="input" value={filtros[campo]} {...limites} onChange={(e) => cambiar(campo, e.target.value)} />
+    </div>
+  )
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-5">
       {/* Header */}
       <div>
         <p className="text-sm text-slate-500">{hoyCapitalizado}</p>
@@ -121,11 +200,36 @@ export default function Dashboard() {
         </p>
       </div>
 
-      {error && (
-        <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          {error}
-        </p>
+      {/* HU-16 · criterio 3: filtros por proyecto, estado y rango de fechas de programación. */}
+      {puedeVerProyectos && (
+        <div className="card grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="xl:col-span-2">
+            <label htmlFor="ind-proyecto" className="label">Proyecto</label>
+            <select id="ind-proyecto" className="input" value={filtros.proyecto_id} onChange={(e) => cambiar('proyecto_id', e.target.value)}>
+              <option value="">Todos los proyectos</option>
+              {proyectos.map((p) => (
+                <option key={p.id} value={p.id}>{p.codigo} · {p.nombre}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="ind-estado" className="label">Estado</label>
+            <select id="ind-estado" className="input" value={filtros.estado} onChange={(e) => cambiar('estado', e.target.value)}>
+              <option value="">Todos</option>
+              {Object.entries(ESTADOS).map(([v, texto]) => <option key={v} value={v}>{texto}</option>)}
+            </select>
+          </div>
+          {campoFecha('ind-desde', 'Desde', 'desde', { max: filtros.hasta || undefined })}
+          {campoFecha('ind-hasta', 'Hasta', 'hasta', { min: filtros.desde || undefined })}
+          {hayFiltros && (
+            <button type="button" className="btn-ghost justify-self-start text-xs" onClick={() => setFiltros(VACIOS)}>
+              Quitar filtros
+            </button>
+          )}
+        </div>
       )}
+
+      {error && <AlertaFormulario mensaje={error} />}
 
       {!datos && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
@@ -133,258 +237,46 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* HU-16 · dashboard de indicadores: avance, estado y alertas con filtros. */}
-      {(user?.rol === 'GERENTE' || user?.rol === 'ADMINISTRADOR') && <IndicadoresGerenciales />}
-
       {datos && (
         <>
-          {/* Indicadores */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              icon={FolderIcon}
-              label="Proyectos activos"
-              value={proyectos.activos}
-              hint={resumenEstados(proyectos.por_estado)}
-              tone="accent"
-            />
+          <div className={`grid gap-4 ${veCostos ? 'md:grid-cols-3' : 'md:grid-cols-2'}`}>
+            {veProyectos && (
+              <StatCard
+                icon={ChartBarIcon}
+                tone="accent"
+                label="Avance total"
+                value={datos.avance_total === null ? '—' : `${datos.avance_total}%`}
+                hint={`${datos.proyectos.length} ${datos.proyectos.length === 1 ? 'proyecto' : 'proyectos'} · ponderado por presupuesto`}
+              />
+            )}
             <StatCard
               icon={BellAlertIcon}
-              label="Alertas de inventario"
-              value={inventario.bajo_stock}
-              hint={
-                inventario.materiales === 0
-                  ? 'Sin materiales en el catálogo'
-                  : 'Materiales en o bajo su nivel mínimo'
-              }
-              tone={inventario.bajo_stock > 0 ? 'amber' : 'slate'}
+              tone={datos.alertas.total > 0 ? 'amber' : 'slate'}
+              label="Alertas activas"
+              value={datos.alertas.total}
+              hint={datos.alertas.por_tipo.map((t) => `${t.total} ${t.tipo.toLowerCase().replaceAll('_', ' ')}`).join(' · ') || 'Ninguna pendiente'}
             />
-            <StatCard
-              icon={UsersIcon}
-              label="Personal activo"
-              value={personal.activos}
-              hint={`${resumenCargos(personal.por_cargo)} · ${personal.con_cuenta} con cuenta`}
-              tone="slate"
-            />
-            <StatCard
-              icon={CurrencyDollarIcon}
-              label="Costo consolidado"
-              value={fmtCOPCompacto(proyectos.presupuesto_activos)}
-              title={fmtCOP(proyectos.presupuesto_activos)}
-              hint={`Costo real registrado: ${fmtCOPCompacto(costos.total)}`}
-              tone="slate"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-            {/* Avance por proyecto */}
-            <div className="card bg-gradient-to-br from-white via-white to-accent-50 p-6 xl:col-span-2">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="titulo-seccion">Avance de proyectos</h3>
-                    <span className="badge bg-accent-100 px-2 py-0 text-2xs uppercase tracking-wide text-accent-700 ring-1 ring-accent-300">
-                      Próximamente
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500">% de avance registrado por proyecto</p>
-                </div>
-                <Link
-                  to="/proyectos"
-                  className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
-                >
-                  Ver proyectos <ArrowRightIcon className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-
-              {proyectos.avance.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-16 text-center">
-                  <FolderIcon className="h-8 w-8 text-slate-300" />
-                  <p className="text-sm font-semibold text-slate-700">
-                    Todavía no hay proyectos activos
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    El avance se grafica en cuanto se registre un proyecto con sus etapas.
-                  </p>
-                </div>
-              ) : (
-                <div className="h-72">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={proyectos.avance}
-                      layout="vertical"
-                      margin={{ top: 8, right: 16, left: 8, bottom: 0 }}
-                    >
-                      <defs>
-                        <linearGradient id="gradAvance" x1="0" y1="0" x2="1" y2="0">
-                          <stop offset="0%" stopColor={COLOR.marcaClara} />
-                          <stop offset="100%" stopColor={COLOR.marca} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid strokeDasharray="3 3" stroke={COLOR.rejilla} horizontal={false} />
-                      <XAxis
-                        type="number"
-                        domain={[0, 100]}
-                        unit="%"
-                        tick={{ fontSize: 12, fill: COLOR.texto }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        type="category"
-                        dataKey="codigo"
-                        width={116}
-                        tick={{ fontSize: 12, fill: COLOR.texto }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <Tooltip
-                        contentStyle={{ borderRadius: 12, border: `1px solid ${COLOR.rejilla}`, fontSize: 13 }}
-                        cursor={{ fill: COLOR.resaltado }}
-                        formatter={(v) => [`${v}%`, 'Avance']}
-                        labelFormatter={(codigo) =>
-                          proyectos.avance.find((p) => p.codigo === codigo)?.nombre ?? codigo
-                        }
-                      />
-                      <Bar dataKey="avance" fill="url(#gradAvance)" radius={[0, 6, 6, 0]} barSize={18} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              )}
-            </div>
-
-            {/* Alertas de inventario */}
-            <div className="card bg-gradient-to-b from-accent-50 to-white p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="titulo-seccion">Alertas de inventario</h3>
-                <span className="badge bg-amber-50 text-amber-700 ring-1 ring-amber-200">
-                  {inventario.bajo_stock} activas
-                </span>
-              </div>
-
-              {inventario.materiales === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center">
-                  <InboxIcon className="h-8 w-8 text-slate-300" />
-                  <p className="text-sm font-semibold text-slate-700">
-                    Sin materiales en el catálogo
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    El catálogo está vacío, así que no hay existencias que vigilar.
-                  </p>
-                </div>
-              ) : inventario.detalle.length === 0 ? (
-                <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-10 text-center">
-                  <CheckCircleIcon className="h-8 w-8 text-emerald-500" />
-                  <p className="text-sm font-semibold text-slate-700">Todo en orden</p>
-                  <p className="text-xs text-slate-500">
-                    Ninguno de los {inventario.materiales} materiales está por debajo de su nivel
-                    mínimo.
-                  </p>
-                </div>
-              ) : (
-                <ul className="space-y-3">
-                  {inventario.detalle.map((m) => (
-                    <li
-                      key={m.id}
-                      className="flex items-start gap-3 rounded-xl border border-amber-100 bg-amber-50/60 p-3"
-                    >
-                      <CubeIcon className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-slate-800">
-                          {m.descripcion}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          Existencias:{' '}
-                          <strong className="text-amber-700">
-                            {m.existencia_total} {m.unidad_medida}
-                          </strong>{' '}
-                          · mínimo {m.nivel_minimo}
-                        </p>
-                      </div>
-
-                    </li>
-                  ))}
-                </ul>
-              )}
-
-              <p className="mt-4 text-xs leading-relaxed text-slate-500">
-                La alerta se genera cuando la existencia alcanza el nivel mínimo configurado.{' '}
-                {inventario.alertas_pendientes > 0
-                  ? `Hay ${inventario.alertas_pendientes} alertas sin atender.`
-                  : 'No hay alertas pendientes de atender.'}
-              </p>
-            </div>
-          </div>
-
-          {/* Incidencias */}
-          <div className="card bg-gradient-to-br from-white via-white to-accent-50 p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h3 className="titulo-seccion">Incidencias de obra</h3>
-                  <span className="badge bg-accent-100 px-2 py-0 text-2xs uppercase tracking-wide text-accent-700 ring-1 ring-accent-300">
-                    Próximamente
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500">
-                  {incidencias.abiertas} sin resolver de {incidencias.total} registradas
-                </p>
-              </div>
-              <Link
-                to="/incidencias"
-                className="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-brand-700"
-              >
-                Ver todas <ArrowRightIcon className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-
-            {incidencias.ultimas.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-slate-200 px-4 py-12 text-center">
-                <CheckCircleIcon className="h-8 w-8 text-emerald-500" />
-                <p className="text-sm font-semibold text-slate-700">Sin incidencias abiertas</p>
-                <p className="text-xs text-slate-500">
-                  {incidencias.total === 0
-                    ? 'Todavía no se ha registrado ninguna incidencia.'
-                    : 'Todas las incidencias registradas están resueltas o cerradas.'}
-                </p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {incidencias.ultimas.map((i) => {
-                  const est =
-                    estadoIncidente[i.estado] ?? {
-                      label: i.estado,
-                      cls: 'bg-slate-100 text-slate-600 ring-slate-200',
-                    }
-                  const sev =
-                    severidadIncidente[i.severidad] ?? {
-                      label: i.severidad,
-                      cls: 'bg-slate-100 text-slate-600 ring-1 ring-slate-200',
-                    }
-                  return (
-                    <div key={i.id} className="rounded-xl border border-slate-200 p-4">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className={`badge ${sev.cls}`}>
-                          <ExclamationTriangleIcon className="h-3 w-3" /> {sev.label}
-                        </span>
-                        <span className={`badge ring-1 ${est.cls}`}>{est.label}</span>
-                      </div>
-                      <p className="mt-3 text-sm font-semibold text-slate-800">{i.proyecto}</p>
-                      <p className="mt-1 text-xs font-medium text-slate-600">{i.titulo}</p>
-                      <p className="mt-1 line-clamp-2 text-xs text-slate-500">{i.descripcion}</p>
-                      <p className="mt-2 text-xs text-slate-400">
-                        {fmtFecha(i.fecha_incidencia)}
-                      </p>
-                    </div>
-                  )
-                })}
-              </div>
+            {veCostos && (
+              <StatCard
+                icon={CurrencyDollarIcon}
+                tone="brand"
+                label="Costo consolidado"
+                value={fmtCOPCompacto(costoTotal)}
+                title={fmtCOP(costoTotal)}
+                hint={`Presupuesto: ${fmtCOPCompacto(sumar(conCosto, 'presupuesto_inicial'))} · ${datos.proyectos.length - conCosto.length} sin consolidar`}
+              />
             )}
           </div>
+
+          <Pestanas tabs={pestanas} activo={activa} onCambiar={setTab} />
+
+          <section className="card overflow-hidden">
+            {activa === 'proyectos' && <TablaProyectos proyectos={datos.proyectos} veCostos={veCostos} />}
+            {activa === 'alertas' && <ListaAlertas alertas={datos.alertas} puedeGestionar={puede('alertas.listar')} />}
+            {activa === 'evidencias' && <EvidenciasRecientes />}
+          </section>
         </>
       )}
-
-      {/* HU-22: últimas evidencias adjuntas al avance. */}
-      <EvidenciasRecientes />
     </div>
   )
 }

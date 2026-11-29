@@ -20,9 +20,9 @@ export async function indicadoresProyectos({ proyectoId, estado, desde, hasta, a
   const params = []
   if (proyectoId) { condiciones.push('p.id = ?'); params.push(proyectoId) }
   if (estado) { condiciones.push('p.estado = ?'); params.push(estado) }
-  // El rango de fechas se aplica sobre la programación del proyecto.
-  if (desde) { condiciones.push('p.fecha_inicio_programada >= ?'); params.push(desde) }
-  if (hasta) { condiciones.push('p.fecha_fin_programada <= ?'); params.push(hasta) }
+  // Entran los proyectos cuya programación se cruza con el rango pedido.
+  if (desde) { condiciones.push('p.fecha_fin_programada >= ?'); params.push(desde) }
+  if (hasta) { condiciones.push('p.fecha_inicio_programada <= ?'); params.push(hasta) }
   if (alcance && !alcance.total) {
     condiciones.push(`(p.responsable_id = ? OR EXISTS (
       SELECT 1 FROM asignaciones_personal ap
@@ -71,7 +71,7 @@ export async function alertasSinAtender() {
        FROM alertas a
       WHERE a.atendida = 0
       ORDER BY a.fecha_generacion DESC, a.id DESC
-      LIMIT 100`,
+      LIMIT 500`,
   )
   return rows
 }
@@ -176,7 +176,8 @@ export async function totalesCostos() {
          WHERE estado <> 'CANCELADO'
            AND autorizacion_estado IN ('NO_REQUIERE', 'AUTORIZADA')) AS servicios_externos,
        (SELECT COALESCE(SUM(monto_total), 0)
-          FROM ordenes_compra WHERE activo = 1 AND estado <> 'CANCELADA') AS ordenes_compra`,
+          FROM ordenes_compra WHERE activo = 1
+           AND estado IN ('APROBADA', 'ENVIADA_PROVEEDOR', 'RECIBIDA_PARCIAL', 'RECIBIDA_TOTAL')) AS ordenes_compra`,
   )
   return fila
 }
