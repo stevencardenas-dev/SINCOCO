@@ -223,7 +223,7 @@ const CLIENTE_VACIO = {
   telefono: '',
 }
 
-const SIN_FILTROS = { buscar: '', estado: '' }
+const SIN_FILTROS = { buscar: '', estado: '', cliente_id: '', responsable_id: '' }
 
 // Orden de la lista (también para la vista de tarjetas). '' = el del servidor (más recientes).
 const ORDENES = [
@@ -302,7 +302,7 @@ export default function Proyectos() {
   }
 
   const { datos: proyectos, error, aviso, setAviso, recargar, ejecutar } = useRecurso(
-    () => proyectosApi.listar({ incluirInactivos, buscar: filtros.buscar, estado: filtros.estado }),
+    () => proyectosApi.listar({ incluirInactivos, ...filtros }),
     [incluirInactivos, filtros],
     { mensaje: 'No se pudieron cargar los proyectos. Verifique que el backend esté disponible.' },
   )
@@ -370,11 +370,10 @@ export default function Proyectos() {
   })
 
   useEffect(() => {
-    if (!gestionaProyectos) return
     // El responsable es un trabajador activo (HU-04), no un usuario del sistema.
     if (puede('clientes.listar')) clientesApi.listar().then(setClientes).catch(() => {})
     if (puede('trabajadores.listar')) trabajadoresApi.listar().then(setResponsables).catch(() => {})
-  }, [gestionaProyectos])
+  }, [])
 
   // La búsqueda de la barra superior puede cambiar estando ya en esta pantalla.
   useEffect(() => {
@@ -518,6 +517,46 @@ export default function Proyectos() {
               ))}
             </select>
           </div>
+          {opcionesClientes.length > 0 && (
+            <div>
+              <label htmlFor="prj-cliente" className="label">
+                Cliente
+              </label>
+              <SelectBuscable
+                id="prj-cliente"
+                className="input"
+                value={filtros.cliente_id}
+                onChange={(e) => cambiarFiltro('cliente_id', e.target.value)}
+              >
+                <option value="">Todos</option>
+                {opcionesClientes.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </SelectBuscable>
+            </div>
+          )}
+          {opcionesResponsables.length > 0 && (
+            <div>
+              <label htmlFor="prj-responsable" className="label">
+                Responsable
+              </label>
+              <SelectBuscable
+                id="prj-responsable"
+                className="input"
+                value={filtros.responsable_id}
+                onChange={(e) => cambiarFiltro('responsable_id', e.target.value)}
+              >
+                <option value="">Todos</option>
+                {opcionesResponsables.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </SelectBuscable>
+            </div>
+          )}
         </div>
         {proyectos !== null && (
           <p className="text-xs text-slate-500">
