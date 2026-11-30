@@ -31,7 +31,7 @@ export async function findParaAcceso(id) {
 /** Credenciales y estado de una cuenta, por nombre de usuario (login). */
 export async function findParaLogin(username) {
   const [rows] = await pool.query(
-    `SELECT u.id, u.username, u.password_hash, u.estado, r.nombre AS rol
+    `SELECT u.id, u.username, u.password_hash, u.estado, u.activo, r.nombre AS rol
        FROM usuarios u JOIN roles r ON r.id = u.rol_id
       WHERE u.username = ?`,
     [username],

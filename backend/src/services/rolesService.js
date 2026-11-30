@@ -151,7 +151,7 @@ export async function eliminarRol(id, ctx = {}) {
     )
   }
 
-  await rolRepository.remove(id)
+  await rolRepository.remove(id, ctx.usuarioId)
 
   await bitacora({
     usuarioId: ctx.usuarioId,
