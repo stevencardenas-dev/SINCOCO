@@ -128,6 +128,13 @@ export async function registrar({ almacenId, proveedorId, usuarioId, numero, ord
 
 /** Proveedores activos para el selector del ingreso (id y razón social, nada más). */
 export async function proveedoresActivos() {
-  const [rows] = await pool.query('SELECT id, razon_social FROM proveedores WHERE activo = 1 ORDER BY razon_social')
+  // HU-41: con su promedio histórico, visible al elegir el proveedor de la compra.
+  const [rows] = await pool.query(
+    `SELECT p.id, p.razon_social,
+            ROUND(AVG(c.calidad), 2) AS calidad_promedio, ROUND(AVG(c.puntualidad), 2) AS puntualidad_promedio,
+            COUNT(c.id) AS calificaciones
+       FROM proveedores p LEFT JOIN calificaciones_proveedor c ON c.proveedor_id = p.id
+      WHERE p.activo = 1 GROUP BY p.id, p.razon_social ORDER BY p.razon_social`,
+  )
   return rows
 }

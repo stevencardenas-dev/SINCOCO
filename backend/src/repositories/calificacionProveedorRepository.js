@@ -19,7 +19,7 @@ const SELECT = `SELECT c.id, c.proveedor_id, c.servicio_externo_id, c.orden_comp
                   FROM calificaciones_proveedor c
                   LEFT JOIN servicios_externos s ON s.id = c.servicio_externo_id
                   LEFT JOIN ordenes_compra o ON o.id = c.orden_compra_id
-                  JOIN usuarios u ON u.id = c.calificado_por_usuario_id
+                  LEFT JOIN usuarios u ON u.id = c.calificado_por_usuario_id
                   LEFT JOIN trabajadores t ON t.id = u.trabajador_id`
 
 export async function findByServicio(servicioId) {
