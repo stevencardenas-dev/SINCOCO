@@ -9,7 +9,7 @@
 import { test, describe, beforeEach, mock } from 'node:test'
 import assert from 'node:assert/strict'
 
-const estado = { herramienta: null, prestamos: [], reparaciones: [] }
+const estado = { herramienta: null, prestamos: [], reparaciones: [], eventos: [] }
 
 mock.module('../src/repositories/herramientaRepository.js', {
   namedExports: {
@@ -18,10 +18,13 @@ mock.module('../src/repositories/herramientaRepository.js', {
   },
 })
 mock.module('../src/repositories/herramientaEstadoRepository.js', {
-  namedExports: { listarReparaciones: async () => estado.reparaciones },
+  namedExports: {
+    listarReparaciones: async () => estado.reparaciones,
+    listarCambiosDeBaja: async () => estado.eventos,
+  },
 })
 
-const { diasEntre, movimientosDe, resumenDe, historialHerramienta } = await import(
+const { diasEntre, movimientosDe, resumenDe, cambiosDeBaja, historialHerramienta } = await import(
   '../src/services/herramientaHistorialService.js'
 )
 
@@ -75,6 +78,7 @@ beforeEach(() => {
   estado.herramienta = { ...herramienta }
   estado.prestamos = [{ ...prestamoDevuelto }, { ...prestamoVigente }]
   estado.reparaciones = [{ ...reparacion }]
+  estado.eventos = []
 })
 
 describe('días de uso', () => {
@@ -159,5 +163,71 @@ describe('historialHerramienta', () => {
 
   test('responde 404 si la herramienta no existe', async () => {
     await assert.rejects(() => historialHerramienta(99), (e) => e.statusCode === 404)
+  })
+})
+
+describe('patrones de uso', () => {
+  const ahora = new Date('2026-11-25T08:00:00')
+
+  test('suma los días de lo devuelto y de lo que sigue afuera, por proyecto', () => {
+    const r = resumenDe(estado.prestamos, estado.reparaciones, { ahora })
+
+    assert.equal(r.dias_totales_uso, 15.4)
+    assert.deepEqual(r.uso_por_proyecto, [{ codigo: 'PR-01', nombre: 'Torre Norte', prestamos: 2, dias: 15.4 }])
+    assert.equal(r.costo_total_reparaciones, 85000)
+    assert.deepEqual(r.alertas, [])
+  })
+
+  test('alerta la reincidencia, el desgaste, la reparación abierta y el atraso', () => {
+    const prestamos = [
+      { ...prestamoDevuelto, estado_devolucion: 'DANIADA' },
+      { ...prestamoDevuelto, id: 10, estado_devolucion: 'DANIADA' },
+      { ...prestamoVigente, estado_prestamo: 'ATRASADO' },
+    ]
+    const reparaciones = [{ ...reparacion }, { ...reparacion, id: 4, fecha_salida: null }]
+    const r = resumenDe(prestamos, reparaciones, { ahora })
+
+    assert.deepEqual(r.alertas.map((a) => a.codigo), ['REINCIDENCIA', 'DESGASTE', 'EN_REPARACION', 'ATRASADO'])
+    assert.equal(r.devoluciones_con_dano, 2)
+  })
+
+  test('las reparaciones antiguas no cuentan como reincidencia', () => {
+    const vieja = { ...reparacion, fecha_ingreso: '2026-01-05 09:00:00' }
+    const r = resumenDe([], [vieja, { ...vieja, id: 4 }], { ahora })
+
+    assert.equal(r.reparaciones_recientes, 0)
+    assert.deepEqual(r.alertas, [])
+  })
+
+  test('el préstamo indica si sigue activo o cuándo y cómo volvió', () => {
+    const [vigente, devuelto] = movimientosDe(estado.prestamos, []).filter((m) => m.tipo === 'PRESTAMO')
+
+    assert.equal(vigente.vigente, true)
+    assert.equal(vigente.fecha_real_devolucion, null)
+    assert.equal(devuelto.vigente, false)
+    assert.equal(devuelto.estado_devolucion, 'REGULAR')
+  })
+})
+
+describe('bajas y reactivaciones', () => {
+  test('salen en la línea de tiempo con su motivo y evitan el estado vacío', async () => {
+    estado.prestamos = []
+    estado.reparaciones = []
+    estado.eventos = [
+      { id: 2, accion: 'REACTIVAR', fecha: '2026-11-12 10:00:00', detalles: null, usuario: 'admin' },
+      { id: 1, accion: 'HERRAMIENTA_DE_BAJA', fecha: '2026-11-10 10:00:00', detalles: '{"motivo":"Obsoleta"}', usuario: 'bodega' },
+    ]
+    const r = await historialHerramienta(4)
+
+    assert.equal(r.sin_movimientos, false)
+    assert.deepEqual(r.movimientos.map((m) => m.tipo), ['REACTIVACION', 'BAJA'])
+    assert.equal(r.movimientos[1].motivo, 'Obsoleta')
+  })
+
+  test('una baja que no está en la bitácora se toma de la herramienta, sin duplicar la que sí está', () => {
+    const baja = { ...herramienta, activo: 0, fecha_baja: '2026-11-10 10:00:00' }
+    assert.equal(cambiosDeBaja([], baja).length, 1)
+    const registrada = [{ id: 1, accion: 'DAR_DE_BAJA', fecha: '2026-11-10 10:00:02' }]
+    assert.equal(cambiosDeBaja(registrada, baja).length, 1)
   })
 })
