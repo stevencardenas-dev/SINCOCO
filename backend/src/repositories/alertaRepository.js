@@ -74,3 +74,26 @@ export async function crearSiNoExiste({ tipo, titulo, descripcion, referenciaId,
   )
   return r.affectedRows > 0
 }
+
+/**
+ * HU-24 · marca como atendidas las alertas de atraso ya regularizadas: la
+ * actividad llegó al 100% (o quedó completada) o la herramienta fue devuelta.
+ * Devuelve cuántas alertas se cerraron.
+ */
+export async function atenderRegularizadas(conn = pool) {
+  const [act] = await conn.query(
+    `UPDATE alertas a
+       JOIN actividades ac ON ac.id = a.referencia_id
+        SET a.atendida = 1, a.fecha_atencion = NOW()
+      WHERE a.atendida = 0 AND a.tipo = 'ACTIVIDAD_ATRASADA'
+        AND (ac.porcentaje_avance >= 100 OR ac.estado = 'COMPLETADA')`,
+  )
+  const [pre] = await conn.query(
+    `UPDATE alertas a
+       JOIN prestamos_herramientas ph ON ph.id = a.referencia_id
+        SET a.atendida = 1, a.fecha_atencion = NOW()
+      WHERE a.atendida = 0 AND a.tipo = 'HERRAMIENTA_PENDIENTE'
+        AND (ph.fecha_real_devolucion IS NOT NULL OR ph.estado_prestamo = 'DEVUELTO')`,
+  )
+  return act.affectedRows + pre.affectedRows
+}

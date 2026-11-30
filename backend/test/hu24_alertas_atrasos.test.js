@@ -10,7 +10,7 @@
 import { test, describe, beforeEach, mock } from 'node:test'
 import assert from 'node:assert/strict'
 
-const estado = { actividades: [], prestamos: [], alertas: [], creadas: [], correo: [] }
+const estado = { actividades: [], prestamos: [], alertas: [], creadas: [], correo: [], regularizadas: 0 }
 
 mock.module('../src/repositories/actividadRepository.js', {
   namedExports: { atrasadas: async () => estado.actividades },
@@ -20,6 +20,7 @@ mock.module('../src/repositories/prestamoHerramientaRepository.js', {
 })
 mock.module('../src/repositories/alertaRepository.js', {
   namedExports: {
+    atenderRegularizadas: async () => estado.regularizadas,
     findById: async (id) => estado.alertas.find((a) => Number(a.id) === Number(id)) ?? null,
     crearSiNoExiste: async (datos) => {
       const ya = estado.creadas.some(
@@ -72,6 +73,7 @@ beforeEach(() => {
   estado.prestamos = [{ ...prestamo }]
   estado.alertas = []
   estado.creadas = []
+  estado.regularizadas = 0
   estado.correo = []
   estado.correoFalla = false
 })
@@ -123,6 +125,21 @@ describe('evaluarAtrasos', () => {
     const r = await evaluarAtrasos()
     assert.equal(r.creadas, 0)
     assert.equal(estado.creadas.length, 2)
+  })
+
+  test('al crear cada alerta avisa por correo a su responsable, y una sola vez', async () => {
+    const r = await evaluarAtrasos()
+    assert.equal(r.avisados, 2)
+    assert.deepEqual(estado.correo.map((c) => c.destino).sort(), ['ana@obra.co', 'luis@obra.co'])
+
+    await evaluarAtrasos()
+    assert.equal(estado.correo.length, 2)
+  })
+
+  test('cierra las alertas regularizadas e informa cuántas fueron', async () => {
+    estado.regularizadas = 2
+    const r = await evaluarAtrasos()
+    assert.equal(r.atendidas, 2)
   })
 
   test('sin atrasos no crea nada', async () => {

@@ -42,6 +42,7 @@ function Severidad({ valor }) {
 export default function Alertas() {
   const { puede } = useAuth()
   const puedeAtender = puede('alertas.atender')
+  const puedeRecordar = puede('alertas.listar')
   const [atendida, setAtendida] = useState('0')
   const alertas = useRecurso(() => alertasApi.listar({ atendida }), [atendida], { mensaje: 'No se pudieron cargar las alertas.' })
 
@@ -65,7 +66,7 @@ export default function Alertas() {
       <PageHeader
         accion={
           <div className="flex items-center gap-2">
-            {puedeAtender && (
+            {puedeRecordar && (
               <button type="button" className="btn-ghost text-xs" onClick={evaluar}>
                 Evaluar atrasos
               </button>
@@ -112,10 +113,10 @@ export default function Alertas() {
               {
                 titulo: '',
                 movil: true,
-                celda: (a) => (puedeAtender && !a.atendida ? (
+                celda: (a) => ((puedeAtender || puedeRecordar) && !a.atendida ? (
                   <div className="flex flex-wrap gap-1.5">
-                    <button type="button" className="btn-primary text-xs" onClick={() => atender(a)}>Atender</button>
-                    <button type="button" className="btn-ghost text-xs" onClick={() => recordar(a)}>Recordar</button>
+                    {puedeAtender && <button type="button" className="btn-primary text-xs" onClick={() => atender(a)}>Atender</button>}
+                    {puedeRecordar && <button type="button" className="btn-ghost text-xs" onClick={() => recordar(a)}>Recordar</button>}
                   </div>
                 ) : null),
               },
