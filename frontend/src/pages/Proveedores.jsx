@@ -63,7 +63,7 @@ const TIPOS_DOCUMENTO = [
 const TAMANO_MAXIMO = 5 * 1024 * 1024
 const FORMATOS = ['application/pdf', 'image/png', 'image/jpeg']
 
-const SIN_FILTROS = { buscar: '' }
+const SIN_FILTROS = { buscar: '', desempeno: '', documentos: '' }
 
 const fmtTamano = (bytes) =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`
@@ -275,6 +275,21 @@ export default function Proveedores({ pestanas }) {
     [incluirInactivos, filtros],
     { mensaje: 'No se pudo cargar el catálogo de proveedores.' },
   )
+  // Desempeño y documentos se filtran aquí: la lista ya trae ambos datos.
+  const cumple = (filtro, cantidad) => !filtro || (filtro === 'con') === Number(cantidad) > 0
+  const visibles = proveedores?.filter(
+    (p) => cumple(filtros.desempeno, p.calificaciones) && cumple(filtros.documentos, p.documentos),
+  )
+  const selector = (id, etiqueta, campo, con, sin) => (
+    <div className="xl:col-span-2">
+      <label htmlFor={id} className="label">{etiqueta}</label>
+      <select id={id} className="input" value={filtros[campo]} onChange={(e) => cambiarFiltro(campo, e.target.value)}>
+        <option value="">Todos</option>
+        <option value="con">{con}</option>
+        <option value="sin">{sin}</option>
+      </select>
+    </div>
+  )
 
   /** Alta y edición. `registro` es el proveedor en edición (null = nuevo). */
   const formulario = useFormulario(VACIO, {
@@ -384,10 +399,12 @@ export default function Proveedores({ pestanas }) {
               onChange={(e) => cambiarFiltro('buscar', e.target.value)}
             />
           </div>
+          {selector('prov-desempeno', 'Desempeño', 'desempeno', 'Calificados', 'Sin calificar')}
+          {selector('prov-documentos', 'Documentos', 'documentos', 'Con documentos', 'Sin documentos')}
         </div>
         {proveedores !== null && (
           <p className="text-xs text-slate-500">
-            {proveedores.length} {proveedores.length === 1 ? 'proveedor' : 'proveedores'}{' '}
+            {visibles.length} {visibles.length === 1 ? 'proveedor' : 'proveedores'}{' '}
             {hayFiltros ? 'con los filtros aplicados' : 'en la lista'}
           </p>
         )}
@@ -472,22 +489,22 @@ export default function Proveedores({ pestanas }) {
         </div>
       )}
 
-      {proveedores !== null && proveedores.length === 0 && !error && (
+      {proveedores !== null && visibles.length === 0 && !error && (
         <div className="card flex flex-col items-center gap-2 px-6 py-16 text-center">
           <TruckIcon className="h-10 w-10 text-slate-300" />
           <p className="text-sm font-semibold text-slate-700">
-            {hayFiltros ? 'Ningún proveedor coincide con la búsqueda' : 'Aún no hay proveedores registrados'}
+            {hayFiltros ? 'Ningún proveedor coincide con los filtros' : 'Aún no hay proveedores registrados'}
           </p>
           {hayFiltros && <p className="text-xs text-slate-500">Ajuste o limpie los filtros para ver más.</p>}
         </div>
       )}
 
-      {proveedores !== null && proveedores.length > 0 && (
+      {proveedores !== null && visibles.length > 0 && (
         <div className="card overflow-hidden">
           <TablaFicha
             paginar
             clavePagina={`${JSON.stringify(filtros)}|${incluirInactivos}`}
-            filas={proveedores}
+            filas={visibles}
             minWidth="md:min-w-[860px]"
             filaClase={() => 'transition hover:bg-slate-50/70'}
             ficha={{
