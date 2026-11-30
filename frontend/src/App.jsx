@@ -21,6 +21,7 @@ const Alertas = lazy(() => import('./pages/Alertas.jsx'))
 const Materiales = lazy(() => import('./pages/Materiales.jsx'))
 const Incidencias = lazy(() => import('./pages/Incidencias.jsx'))
 const ProveedoresServicios = lazy(() => import('./pages/ProveedoresServicios.jsx'))
+const OrdenesCompra = lazy(() => import('./pages/OrdenesCompra.jsx'))
 const Costos = lazy(() => import('./pages/Costos.jsx'))
 const Reportes = lazy(() => import('./pages/Reportes.jsx'))
 
@@ -155,11 +156,13 @@ export default function App() {
           <Route
             path="proveedores"
             element={
-              <RutaPorPermiso permisos={['proveedores.listar', 'servicios_externos.listar', 'ordenes_compra.listar']}>
+              <RutaPorPermiso permisos={['proveedores.listar', 'servicios_externos.listar']}>
                 <ProveedoresServicios />
               </RutaPorPermiso>
             }
           />
+          {/* Compras: órdenes a proveedores; se reciben en Movimientos → Ingresos. */}
+          <Route path="compras" element={<RutaPorPermiso permisos={['ordenes_compra.listar']}><OrdenesCompra /></RutaPorPermiso>} />
           {/* Incidencias de obra */}
           <Route
             path="incidencias"

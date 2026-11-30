@@ -12,6 +12,7 @@ const TITLES = {
   '/herramientas': 'Herramientas',
   '/alertas': 'Alertas de inventario',
   '/proveedores': 'Proveedores y servicios',
+  '/compras': 'Compras',
   '/incidencias': 'Incidencias de obra',
   '/costos': 'Consolidación de costos',
   '/reportes': 'Reportes',
