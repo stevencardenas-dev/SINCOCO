@@ -105,6 +105,7 @@ async function transicion(id, permitidoDesde, hacia, ctx, { observacion = null, 
 
 export async function aprobarSolicitud(id, ctx) {
   const s = await cargar(id)
+  await verificarProyectoOperable(s.proyecto_id) // HU-38
   // La herramienta pudo salir del inventario o deteriorarse desde que se pidió.
   if (s.estado === 'PENDIENTE') revisarPrestable(await herramientaRepository.findById(s.herramienta_id))
   return transicion(id, ['PENDIENTE'], 'APROBADA', ctx, { accion: 'APROBAR_SOLICITUD_HERRAMIENTA' })

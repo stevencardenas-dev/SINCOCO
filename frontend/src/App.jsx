@@ -155,7 +155,7 @@ export default function App() {
           <Route
             path="proveedores"
             element={
-              <RutaPorPermiso permisos={['proveedores.listar', 'servicios_externos.listar']}>
+              <RutaPorPermiso permisos={['proveedores.listar', 'servicios_externos.listar', 'ordenes_compra.listar']}>
                 <ProveedoresServicios />
               </RutaPorPermiso>
             }

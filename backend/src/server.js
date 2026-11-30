@@ -27,6 +27,7 @@ import incidenciasRoutes from './routes/incidencias.js'
 import serviciosExternosRoutes from './routes/serviciosExternos.js'
 import solicitudesMaterialesRoutes from './routes/solicitudesMateriales.js'
 import entradasInventarioRoutes from './routes/entradasInventario.js'
+import ordenesCompraRoutes from './routes/ordenesCompra.js'
 import alertasRoutes from './routes/alertas.js'
 import notificacionesRoutes from './routes/notificaciones.js'
 import devolucionesMaterialesRoutes from './routes/devolucionesMateriales.js'
@@ -102,6 +103,7 @@ app.use('/api/solicitudes-herramientas', rutasSeguras(solicitudesHerramientasRou
 app.use('/api/prestamos-herramientas', rutasSeguras(prestamosHerramientasRoutes))
 app.use('/api/solicitudes-materiales', rutasSeguras(solicitudesMaterialesRoutes))
 app.use('/api/entradas-inventario', rutasSeguras(entradasInventarioRoutes))
+app.use('/api/ordenes-compra', rutasSeguras(ordenesCompraRoutes))
 app.use('/api/alertas', rutasSeguras(alertasRoutes))
 app.use('/api/notificaciones', rutasSeguras(notificacionesRoutes))
 app.use('/api/devoluciones-materiales', rutasSeguras(devolucionesMaterialesRoutes))

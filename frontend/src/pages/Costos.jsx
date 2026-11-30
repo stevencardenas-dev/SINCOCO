@@ -31,13 +31,27 @@ const ESTADOS = {
 }
 
 const SEMAFORO = {
-  NORMAL: { label: 'Normal', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
-  ADVERTENCIA: { label: 'Advertencia', cls: 'bg-amber-50 text-amber-800 ring-amber-200' },
-  CRITICA: { label: 'Crítica', cls: 'bg-rose-50 text-rose-700 ring-rose-200' },
-  SIN_DATOS: { label: 'Sin datos', cls: 'bg-slate-100 text-slate-500 ring-slate-200' },
+  NORMAL: { label: 'Normal', cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', barra: 'bg-emerald-500' },
+  ADVERTENCIA: { label: 'Advertencia', cls: 'bg-amber-50 text-amber-800 ring-amber-200', barra: 'bg-amber-500' },
+  CRITICA: { label: 'Crítica', cls: 'bg-rose-50 text-rose-700 ring-rose-200', barra: 'bg-rose-500' },
+  SIN_DATOS: { label: 'Sin datos', cls: 'bg-slate-100 text-slate-500 ring-slate-200', barra: 'bg-slate-300' },
 }
 
 const SIN_FILTROS = { buscar: '', estado: '', semaforo: '' }
+
+/** HU-39 · indicador gráfico: barra horizontal proporcional (0–100 %). */
+const Barra = ({ pct, cls }) => (
+  <span className="mt-1 block h-1.5 w-24 overflow-hidden rounded bg-slate-100" aria-hidden="true">
+    <span className={`block h-full ${cls}`} style={{ width: `${Math.min(Math.abs(pct), 100)}%` }} />
+  </span>
+)
+
+// HU-39 · los umbrales elegidos se recuerdan en este navegador.
+// ponytail: por navegador; pasar a una tabla de parámetros si deben ser comunes a todos.
+const CLAVE_UMBRALES = 'costos.umbrales'
+const umbralesGuardados = () => {
+  try { return JSON.parse(localStorage.getItem(CLAVE_UMBRALES)) || { advertencia: '5', critico: '15' } } catch { return { advertencia: '5', critico: '15' } }
+}
 
 /** Desglose del corte: cuánto pesa cada fuente y la diferencia contra el presupuesto. */
 function Desglose({ proyecto: p }) {
@@ -63,7 +77,10 @@ function Desglose({ proyecto: p }) {
             <tr key={concepto}>
               <td className="px-3 py-1.5 text-slate-600">{concepto}</td>
               <td className="px-3 py-1.5 text-right text-slate-700">{fmtCOP(valor)}</td>
-              <td className="px-3 py-1.5 text-right text-slate-500">{parte(valor)}</td>
+              <td className="px-3 py-1.5 text-right text-slate-500">
+                {parte(valor)}
+                {p.costo_real > 0 && <span className="flex justify-end"><Barra pct={(valor / p.costo_real) * 100} cls="bg-sky-500" /></span>}
+              </td>
             </tr>
           ))}
           <tr className="font-semibold text-slate-900">
@@ -97,7 +114,14 @@ export default function Costos() {
   const { puede } = useAuth()
   const puedeConsolidar = puede('costos.consolidar')
   const { filtros, cambiar, activos } = useFiltros(SIN_FILTROS)
-  const [umbrales, setUmbrales] = useState({ advertencia: '5', critico: '15' })
+  const [umbrales, setUmbralesEstado] = useState(umbralesGuardados)
+  const setUmbrales = (u) => {
+    setUmbralesEstado((prev) => {
+      const nuevo = typeof u === 'function' ? u(prev) : u
+      try { localStorage.setItem(CLAVE_UMBRALES, JSON.stringify(nuevo)) } catch { /* sin almacenamiento */ }
+      return nuevo
+    })
+  }
   const [abierto, setAbierto] = useState(null) // id del proyecto con el desglose a la vista
   const costos = useRecurso(
     () => costosApi.desviaciones({ umbral_advertencia: umbrales.advertencia, umbral_critico: umbrales.critico }),
@@ -207,6 +231,7 @@ export default function Costos() {
                               ? s.label
                               : `${p.desviacion_porcentaje > 0 ? '+' : ''}${p.desviacion_porcentaje}% · ${s.label}`}
                           </span>
+                          {p.desviacion_porcentaje !== null && <Barra pct={p.desviacion_porcentaje} cls={s.barra} />}
                         </td>
                         <td className="px-4 py-2 text-xs text-slate-500">
                           {p.consolidado_en ? fmtFechaHora(p.consolidado_en) : 'Nunca'}

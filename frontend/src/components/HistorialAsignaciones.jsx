@@ -155,7 +155,12 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
                     <td className="px-3 py-2 text-slate-600">{a.actividad_nombre ?? 'Todo el proyecto'}</td>
                     <td className="px-3 py-2 text-slate-600">{a.rol_en_proyecto ?? '—'}</td>
                     <td className="px-3 py-2 tabular-nums text-slate-600">{dia(a.fecha_inicio)}</td>
-                    <td className="px-3 py-2 tabular-nums text-slate-600">{dia(a.fecha_fin_programada)}</td>
+                    <td className="px-3 py-2 tabular-nums text-slate-600">
+                      {dia(a.fecha_fin_programada)}
+                      {Number(a.extensiones) > 0 && (
+                        <span className="block text-xs text-slate-500">original {dia(a.fecha_fin_original)} · {a.extensiones} extensión(es)</span>
+                      )}
+                    </td>
                     <td className="px-3 py-2 tabular-nums text-slate-600">{dia(a.fecha_fin_real)}</td>
                     <td className="px-3 py-2">
                       <span
