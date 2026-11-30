@@ -29,6 +29,16 @@ const CLASE_SEVERIDAD = {
   BAJA: 'bg-slate-100 text-slate-600 ring-slate-200',
 }
 
+/** HU-24 (criterio 3): el tipo se muestra con un nombre legible junto a la severidad. */
+const ETIQUETA_TIPO = {
+  ACTIVIDAD_ATRASADA: 'Actividad atrasada',
+  HERRAMIENTA_PENDIENTE: 'Herramienta vencida',
+  STOCK_MINIMO: 'Stock mínimo',
+  INCIDENCIA_CRITICA: 'Incidencia crítica',
+  SOLICITUD_MATERIAL: 'Solicitud de material',
+  DIFERENCIA_RECEPCION: 'Diferencia en recepción',
+}
+
 /** HU-24: la severidad sale de los días de atraso; las alertas sin fecha no la tienen. */
 function Severidad({ valor }) {
   if (!valor) return <span className="text-slate-400">—</span>
@@ -104,7 +114,8 @@ export default function Alertas() {
             columnas={[
               { titulo: 'Alerta', movil: true, celda: (a) => a.titulo },
               { titulo: 'Detalle', movil: true, tdClase: 'text-slate-600', celda: (a) => a.descripcion },
-              { titulo: 'Severidad', celda: (a) => <Severidad valor={a.severidad} /> },
+              { titulo: 'Tipo', movil: true, celda: (a) => ETIQUETA_TIPO[a.tipo] ?? a.tipo },
+              { titulo: 'Severidad', movil: true, celda: (a) => <Severidad valor={a.severidad} /> },
               { titulo: 'Material', celda: (a) => a.material_codigo ?? '—' },
               { titulo: 'Existencia actual', celda: (a) => (a.material_codigo ? `${Number(a.existencia_total)} ${a.unidad_medida}` : '—') },
               { titulo: 'Nivel mínimo', celda: (a) => (a.material_codigo ? `${Number(a.nivel_minimo)} ${a.unidad_medida}` : '—') },

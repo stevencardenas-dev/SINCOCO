@@ -75,7 +75,7 @@ async function avisarResponsable({ destino, nombre, titulo, referencia, dias }) 
  * Genera las alertas que falten para actividades atrasadas y préstamos vencidos.
  * Devuelve cuántas referencias se revisaron y cuántas alertas nuevas se crearon.
  */
-export async function evaluarAtrasos({ esperaHoras = 0 } = {}) {
+export async function evaluarAtrasos({ esperaHoras = 0, avisar = true } = {}) {
   // Escenario alternativo: lo regularizado desde la última evaluación se cierra.
   const atendidas = await alertaRepository.atenderRegularizadas()
   const [actividades, prestamos] = await Promise.all([
@@ -101,7 +101,7 @@ export async function evaluarAtrasos({ esperaHoras = 0 } = {}) {
     })
     if (creada) {
       creadas++
-      if (await avisarResponsable({
+      if (avisar && await avisarResponsable({
         destino: a.responsable_email,
         nombre: a.responsable_nombre,
         titulo: `Actividad atrasada: ${a.nombre}`,
@@ -126,7 +126,7 @@ export async function evaluarAtrasos({ esperaHoras = 0 } = {}) {
     })
     if (creada) {
       creadas++
-      if (await avisarResponsable({
+      if (avisar && await avisarResponsable({
         destino: p.trabajador_email,
         nombre: p.trabajador_nombre,
         titulo: `Herramienta pendiente de devolución: ${p.herramienta_nombre}`,
@@ -226,10 +226,14 @@ const CADA_HORA = 60 * 60 * 1000
  * vuelve a generar sola antes de 24 horas.
  */
 export function programarEvaluacionAtrasos() {
-  const evaluar = () =>
-    evaluarAtrasos({ esperaHoras: 24 })
+  // La evaluación del arranque crea sin enviar correo las alertas que ya
+  // estaban vencidas (p. ej. tras un despliegue): evita avisar de golpe a todos
+  // los responsables. Solo las alertas nuevas posteriores generan correo.
+  const evaluar = (avisar) =>
+    evaluarAtrasos({ esperaHoras: 24, avisar })
       .then((r) => { if (r.creadas > 0) console.log(`Alertas de atraso generadas: ${r.creadas}`) })
       .catch((err) => console.error('evaluación programada de atrasos:', err.message))
-  evaluar()
+  evaluar(false)
+  return setInterval(() => evaluar(true), CADA_HORA).unref()
   return setInterval(evaluar, CADA_HORA).unref()
 }
