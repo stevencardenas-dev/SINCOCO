@@ -8,7 +8,7 @@
 #  2. las etapas son editables (nombre) aunque no tengan fechas.
 #  3. proyecto con etapas: pide confirmación (409) y no cambia nada sin ella.
 #  4. con confirmación se agregan al final, sin duplicar ni sobrescribir.
-#  5. un rol que no es administrador recibe 403.
+#  5. gerente y maestro líder pueden usarlas; el maestro que no lidera y bodega reciben 403.
 #  6. aplicar una plantilla queda en la bitácora de trazabilidad (HU-17).
 from api_helper import http, login, limpiar, crear_proyecto, scalar
 
@@ -57,14 +57,20 @@ assert ordenes == list(range(1, 17)), f'orden continuo al final: {ordenes}'
 assert r['etapas'][0]['nombre'] == 'Gestión previa ajustada', 'las existentes no se tocan'
 print('plantilla con etapas existentes -> 409, luego agregadas al final sin duplicar')
 
-# Permiso denegado a un rol que no es administrador.
-for usuario in ('gerente', 'maestro'):
-    token = login(usuario)
-    estado, r = http('POST', '/api/plantillas-etapas/aplicar', cuerpo_ur, token=token)
-    assert estado == 403, f'{usuario} debia recibir 403, llego {estado}: {r}'
-    estado, r = http('GET', '/api/plantillas-etapas', token=token)
-    assert estado == 403, f'{usuario} no debe listar plantillas: {estado}'
-print('rol no administrador -> 403')
+# Gerente: tiene el permiso (409 porque el proyecto ya tiene esas etapas).
+gerente = login('gerente')
+assert http('GET', '/api/plantillas-etapas', token=gerente)[0] == 200
+estado, r = http('POST', '/api/plantillas-etapas/aplicar', cuerpo_ur, token=gerente)
+assert estado == 409, f'gerente puede aplicar: {estado} {r}'
+# Maestro: puede consultarlas, pero no aplicarlas en un proyecto que no lidera.
+maestro = login('maestro')
+assert http('GET', '/api/plantillas-etapas', token=maestro)[0] == 200
+estado, r = http('POST', '/api/plantillas-etapas/aplicar', cuerpo_ur, token=maestro)
+assert estado == 403, f'maestro que no lidera: {estado} {r}'
+bodega = login('bodega')
+assert http('GET', '/api/plantillas-etapas', token=bodega)[0] == 403
+assert http('POST', '/api/plantillas-etapas/aplicar', cuerpo_ur, token=bodega)[0] == 403
+print('permisos de plantillas -> gerente y maestro consultan; sin liderazgo o bodega 403')
 
 
 # Etapa de plantilla sin fechas: admite actividades (rango del proyecto) y reprogramación.

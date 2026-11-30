@@ -47,8 +47,8 @@ asignar(w3, '2026-10-05', '2026-10-25', actividad)
 
 # RBAC: solo quien gestiona el acceso extiende.
 assert extender(a, '2026-10-30', token=maestro)[0] == 403
-# La tarjeta fija al administrador como actor: el gerente tampoco extiende, pero sí consulta el historial.
-assert extender(a, '2026-10-30', token=gerente)[0] == 403
+# El gerente también puede extender: pasa el permiso y llega a la validación del motivo.
+assert extender(a, '2026-10-30', motivo='  ', token=gerente)[0] == 400
 assert http('GET', f'/api/asignaciones/{a}/historial', token=gerente)[0] == 200
 
 # Criterio 3: el motivo es obligatorio.
