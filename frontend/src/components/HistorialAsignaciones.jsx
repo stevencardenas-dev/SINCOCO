@@ -3,6 +3,7 @@ import Modal from './Modal.jsx'
 import { Interruptor } from './FiltrosControles.jsx'
 import { historialAsignacionesApi } from '../services/asignaciones'
 import { fmtFecha } from '../lib/format.js'
+import { descargarBlob } from '../lib/descargar.js'
 
 /**
  * HU-06 · historial de asignaciones de un trabajador.
@@ -10,8 +11,8 @@ import { fmtFecha } from '../lib/format.js'
  * Consulta de solo lectura: proyectos en los que ha participado, rol, fechas
  * programadas y reales, y estado de cada asignación, de la más antigua a la más
  * reciente. Los proyectos dados de baja solo aparecen cuando se activa el
- * interruptor. El botón de descarga genera el documento con los filtros
- * aplicados y la fecha de generación.
+ * interruptor. «Exportar PDF» descarga el PDF que genera el backend con los
+ * mismos filtros y la fecha de generación.
  */
 const TITULO_ESTADO = {
   ACTIVO: 'Activo',
@@ -34,6 +35,7 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
   const [datos, setDatos] = useState(null)
   const [cargando, setCargando] = useState(false)
   const [error, setError] = useState('')
+  const [descargando, setDescargando] = useState(false)
 
   useEffect(() => {
     if (!trabajador) return
@@ -54,17 +56,29 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
 
   const asignaciones = datos?.asignaciones ?? []
 
+  // Con `responseType: 'blob'` un error del backend también llega como Blob: se lee para mostrar su mensaje.
+  const mensajeDeBlob = async (e) => {
+    try {
+      const texto = await e.response.data.text()
+      return JSON.parse(texto).error
+    } catch {
+      return null
+    }
+  }
+
   const descargar = async () => {
+    setDescargando(true)
+    setError('')
     try {
       const res = await historialAsignacionesApi.documento(trabajador.id, {
         incluir_inactivos: incluirInactivos,
       })
-      // HU-06: el documento abre el diálogo de impresión para guardarlo como PDF.
-      const url = URL.createObjectURL(res.data)
-      window.open(url, '_blank')
-      setTimeout(() => URL.revokeObjectURL(url), 60000)
-    } catch {
-      setError('No se pudo generar el documento del historial.')
+      const nombre = /filename="?([^";]+)"?/i.exec(res.headers?.['content-disposition'] ?? '')?.[1]
+      descargarBlob(res.data, nombre ?? `historial-asignaciones-${trabajador.id}.pdf`)
+    } catch (e) {
+      setError((await mensajeDeBlob(e)) ?? 'No se pudo generar el PDF del historial. Intente de nuevo.')
+    } finally {
+      setDescargando(false)
     }
   }
 
@@ -81,8 +95,13 @@ export default function HistorialAsignaciones({ trabajador, onCerrar }) {
           <Interruptor checked={incluirInactivos} onChange={setIncluirInactivos}>
             Incluir proyectos dados de baja
           </Interruptor>
-          <button type="button" className="btn-ghost" onClick={descargar} disabled={cargando || !datos}>
-            PDF / imprimir
+          <button
+            type="button"
+            className="btn-ghost disabled:opacity-60"
+            onClick={descargar}
+            disabled={cargando || !datos || descargando}
+          >
+            {descargando ? 'Generando PDF…' : 'Exportar PDF'}
           </button>
         </div>
 

@@ -55,7 +55,11 @@ const app = express()
 app.set('trust proxy', 2)
 // El frontend se sirve en el mismo origen (nginx en producción, proxy de Vite en
 // desarrollo): CORS solo se abre a los orígenes listados en CORS_ORIGIN.
-app.use(cors({ origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : false }))
+// Content-Disposition se expone para que un cliente de otro origen lea el nombre de los archivos descargados.
+app.use(cors({
+  origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : false,
+  exposedHeaders: ['Content-Disposition'],
+}))
 // El navegador respeta el Content-Type declarado y no adivina otro (archivos servidos en línea).
 app.use((req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff')

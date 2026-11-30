@@ -28,9 +28,8 @@ mock.module('../src/repositories/trabajadorRepository.js', {
   },
 })
 
-const { historialDeTrabajador, documentoHistorial } = await import(
-  '../src/services/historialAsignacionService.js'
-)
+const { historialDeTrabajador } = await import('../src/services/historialAsignacionService.js')
+const { pdfHistorial } = await import('../src/services/historialAsignacionPdf.js')
 
 const trabajador = {
   id: 7,
@@ -99,39 +98,77 @@ describe('historialDeTrabajador', () => {
   })
 })
 
-describe('documentoHistorial', () => {
-  test('incluye el trabajador, las asignaciones, los filtros y la fecha de generación', async () => {
-    const historial = await historialDeTrabajador(7)
-    const { nombreArchivo, contenido } = documentoHistorial(historial, {
-      generadoEn: new Date('2026-11-19T15:30:00Z'),
-    })
+/** Texto de un PDF sin comprimir: pdfkit escribe cada cadena como hexadecimal en el contenido de la página. */
+const textoDe = (buffer) =>
+  (buffer.toString('latin1').match(/<([0-9a-f]{2,})>/g) ?? [])
+    .map((h) => Buffer.from(h.slice(1, -1), 'hex').toString('latin1'))
+    .join('')
 
-    assert.equal(nombreArchivo, 'historial-asignaciones-1090123.html')
-    assert.match(contenido, /Ana Rojas/)
-    assert.match(contenido, /Torre Norte/)
-    assert.match(contenido, /Finalizado/)
-    assert.match(contenido, /proyectos dados de baja excluidos/)
-    assert.match(contenido, /Generado:/)
+const generar = (historial, opciones = {}) =>
+  pdfHistorial(historial, { generadoEn: new Date('2026-11-19T15:30:00Z'), comprimir: false, ...opciones })
+
+describe('pdfHistorial', () => {
+  test('es un PDF real con el nombre del trabajador, los filtros y la fecha de generación', async () => {
+    const historial = await historialDeTrabajador(7)
+    const { nombreArchivo, buffer } = await generar(historial)
+    const texto = textoDe(buffer)
+
+    assert.equal(nombreArchivo, 'historial-asignaciones-1090123.pdf')
+    assert.equal(buffer.subarray(0, 5).toString(), '%PDF-')
+    assert.match(texto, /Historial de Asignaciones del Trabajador/)
+    assert.match(texto, /Ana Rojas/)
+    assert.match(texto, /Torre Norte/)
+    assert.match(texto, /Cimentación/)
+    assert.match(texto, /Finalizado/)
+    assert.match(texto, /01\/02\/2026/)
+    assert.match(texto, /proyectos dados de baja excluidos/)
+    assert.match(texto, /Generado:/)
+    assert.match(texto, /Página 1 de 1/)
   })
 
   test('marca los proyectos dados de baja cuando se incluyen', async () => {
     estado.asignaciones = [{ ...asignacion, proyecto_activo: 0 }]
     const historial = await historialDeTrabajador(7, { incluirInactivos: true })
-    const { contenido } = documentoHistorial(historial)
+    const texto = textoDe((await generar(historial)).buffer)
 
-    assert.match(contenido, /\(dado de baja\)/)
-    assert.match(contenido, /proyectos dados de baja incluidos/)
+    assert.match(texto, /\(dado de baja\)/)
+    assert.match(texto, /proyectos dados de baja INCLUIDOS/)
   })
 
-  test('escapa el HTML de los datos y avisa cuando no hay asignaciones', () => {
-    const { contenido } = documentoHistorial({
-      trabajador: { ...trabajador, nombres: '<script>alert(1)</script>' },
-      asignaciones: [],
-      filtros: { incluir_inactivos: false },
-    })
+  test('un trabajador sin asignaciones lleva un mensaje claro en lugar de la tabla', async () => {
+    estado.asignaciones = []
+    const sin = textoDe((await generar(await historialDeTrabajador(7))).buffer)
+    assert.match(sin, /no registra asignaciones/)
+    assert.match(sin, /Incluir proyectos dados de baja/)
+    assert.doesNotMatch(sin, /FIN PROGRAMADO/)
 
-    assert.doesNotMatch(contenido, /<script>alert\(1\)<\/script>/)
-    assert.match(contenido, /&lt;script&gt;/)
-    assert.match(contenido, /Sin asignaciones registradas/)
+    const con = textoDe((await generar(await historialDeTrabajador(7, { incluirInactivos: true }))).buffer)
+    assert.match(con, /ni siquiera en proyectos dados de baja/)
+  })
+
+  test('con muchas asignaciones pagina, repite la cabecera y numera cada página', async () => {
+    estado.asignaciones = Array.from({ length: 60 }, (_, i) => ({ ...asignacion, id: i + 1, proyecto_nombre: `Proyecto ${i + 1}` }))
+    const { buffer } = await generar(await historialDeTrabajador(7))
+    const texto = textoDe(buffer)
+    const paginas = (buffer.toString('latin1').match(/\/Type \/Page\b/g) ?? []).length
+
+    assert.ok(paginas > 1)
+    assert.match(texto, new RegExp(`Página ${paginas} de ${paginas}`))
+    assert.equal((texto.match(/FIN PROGRAMADO/g) ?? []).length, paginas)
+    assert.match(texto, /Proyecto 60/)
+  })
+
+  test('los datos con caracteres especiales no rompen el documento', async () => {
+    const historial = await historialDeTrabajador(7)
+    historial.trabajador.nombres = '<b>Ana</b> (Ñ) \\ )'
+    const { buffer } = await generar(historial)
+    assert.equal(buffer.subarray(0, 5).toString(), '%PDF-')
+    assert.ok(buffer.length > 1000)
+  })
+
+  test('comprimido (el modo real) sigue siendo un PDF válido', async () => {
+    const { buffer } = await pdfHistorial(await historialDeTrabajador(7))
+    assert.equal(buffer.subarray(0, 5).toString(), '%PDF-')
+    assert.equal(buffer.subarray(-6).toString().trim(), '%%EOF')
   })
 })
