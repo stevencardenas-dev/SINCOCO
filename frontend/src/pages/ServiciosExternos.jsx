@@ -380,6 +380,7 @@ export default function ServiciosExternos({ pestanas }) {
       {decision && (
         <Modal
           abierto
+          lateral
           onCerrar={cerrarDecision}
           titulo={decision.accion === 'autorizar' ? 'Autorizar el sobrecosto' : 'Rechazar para reajuste'}
           subtitulo={`${decision.servicio.nombre_servicio} · ${decision.servicio.proveedor_nombre}`}
@@ -434,6 +435,7 @@ export default function ServiciosExternos({ pestanas }) {
       {reajuste && (
         <Modal
           abierto
+          lateral
           onCerrar={cerrarReajuste}
           titulo="Reajustar el valor del servicio"
           subtitulo={`${reajuste.nombre_servicio} · ${reajuste.proveedor_nombre}`}
@@ -477,6 +479,7 @@ export default function ServiciosExternos({ pestanas }) {
       {finalizacion && (
         <Modal
           abierto
+          lateral
           onCerrar={() => setFinalizacion(null)}
           titulo="Finalizar servicio"
           subtitulo={`${finalizacion.nombre_servicio} · ${finalizacion.proveedor_nombre}`}

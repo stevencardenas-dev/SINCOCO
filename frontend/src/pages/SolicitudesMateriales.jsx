@@ -31,7 +31,7 @@ import SelectBuscable from '../components/SelectBuscable.jsx'
  *  - Solicitudes → Materiales: el maestro de obra (y el administrador) piden
  *    materiales para una actividad y siguen su estado.
  *  - Materiales → Despachos (`despachos`): bodega y el administrador aprueban,
- *    rechazan, despachan y cancelan saldos.
+ *    rechazan, despachan (solo aquí) y cancelan saldos.
  * Estados: pendiente, aprobada, despachada (parcial/total), rechazada y cancelada.
  */
 const ESTADOS = {
@@ -58,6 +58,8 @@ export default function SolicitudesMateriales({ pestanas, despachos = false }) {
   // En Despachos no se piden materiales: solo se atienden.
   const puedeCrear = !despachos && puede('solicitudes_materiales.crear')
   const puedeResolver = puede('solicitudes_materiales.resolver')
+  // El despacho solo se hace desde Materiales → Despachos.
+  const puedeDespachar = despachos && puedeResolver
   const [form, setForm] = useState(VACIO)
   const [lineas, setLineas] = useState([{ ...LINEA }])
   const [actividades, setActividades] = useState([])
@@ -175,7 +177,7 @@ export default function SolicitudesMateriales({ pestanas, despachos = false }) {
                   <button type="button" data-conserva-detalle className="btn-ghost inline-flex items-center gap-1.5 text-xs" onClick={() => { setErrorAccion(''); setRechazando({ solicitud: s, motivo: '' }) }}><XMarkIcon className="h-4 w-4" aria-hidden="true" /> Rechazar</button>
                 </>
               )}
-              {puedeResolver && ESTADOS_DESPACHABLES.includes(s.estado) && (
+              {puedeDespachar && ESTADOS_DESPACHABLES.includes(s.estado) && (
                 <button type="button" data-conserva-detalle className="btn-primary inline-flex items-center gap-1.5 text-xs" onClick={() => { setErrorAccion(''); setDespachando({ solicitud: s, almacen: '', trabajador: '', cantidades: Object.fromEntries(s.detalles.map((d) => [d.id, String(sugeridoDespacho(d))])) }) }}>
                   <TruckIcon className="h-4 w-4" aria-hidden="true" /> {s.detalles.some((d) => d.saldo_pendiente > 0) ? 'Despachar (incluye el saldo)' : 'Despachar'}
                 </button>
@@ -331,7 +333,7 @@ export default function SolicitudesMateriales({ pestanas, despachos = false }) {
             acciones: true,
             celda: (s) => (
               <button type="button" className="btn-accion btn-accion-plan" onClick={() => setDetalleId(s.id)}>
-                <ClipboardDocumentListIcon className="h-4 w-4" /> Ver materiales
+                <ClipboardDocumentListIcon className="h-4 w-4" /> {despachos ? 'Ver materiales' : 'Ver'}
               </button>
             ),
           },

@@ -16,7 +16,7 @@ import { fmtCOP, fmtFecha } from '../lib/format.js'
  * HU-26 (CU-26): salida efectiva de materiales.
  * Constancia de lo despachado: almacén de origen, proyecto, actividad, quién despacha, a quién se entrega y, por cada
  * material, la cantidad y el costo unitario al momento de la salida. Las salidas se registran al despachar una solicitud
- * aprobada (Solicitudes → Materiales), que valida la existencia del almacén de origen. La existencia por almacén se
+ * aprobada (Materiales → Despachos), que valida la existencia del almacén de origen. La existencia por almacén se
  * consulta en Materiales.
  */
 const FILTROS_VACIOS = { buscar: '', almacen: '', desde: '', hasta: '' }
@@ -40,7 +40,7 @@ export default function SalidasMateriales({ pestanas }) {
       {salidas.error && <AlertaFormulario mensaje={salidas.error} />}
       <FiltrosMovimiento id="sa-f" titulo="Buscar salidas" placeholder="Comprobante, proyecto, material o responsable"
         controles={controles} almacenes={almacenesFila.map((a) => [a, a])} />
-      <p className="text-xs text-slate-500">Para registrar una salida, despache una solicitud aprobada desde Solicitudes → Materiales.</p>
+      <p className="text-xs text-slate-500">Para registrar una salida, despache una solicitud aprobada desde Materiales → Despachos.</p>
 
       <section className="card overflow-hidden">
         <h2 className="border-b border-slate-100 px-5 py-3 text-sm font-semibold text-slate-800">Salidas</h2>

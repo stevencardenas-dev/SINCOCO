@@ -125,7 +125,7 @@ export default function CalificacionesProveedor({ proveedor, onCerrar, alCambiar
       onCerrar={onCerrar}
       titulo={`Desempeño de ${proveedor.razon_social}`}
       subtitulo="Puntualidad y calidad de los servicios y entregas contratadas"
-      ancho="max-w-3xl"
+      lateral
     >
       <div className="space-y-5">
         {error && <AlertaFormulario mensaje={error} />}
