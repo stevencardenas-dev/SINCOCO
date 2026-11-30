@@ -148,7 +148,7 @@ function DocumentosProveedor({ proveedor, puedeAdjuntar, onCerrar, onCambio }) {
       abierto
       titulo={`Documentos de ${proveedor.razon_social}`}
       onCerrar={() => !subiendo && onCerrar()}
-      ancho="max-w-2xl"
+      lateral
     >
       {error && (
         <div className="mb-3">
