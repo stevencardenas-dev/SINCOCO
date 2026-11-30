@@ -136,6 +136,13 @@ describe('evaluarAtrasos', () => {
     assert.equal(estado.correo.length, 2)
   })
 
+  test('con avisar=false crea las alertas pero no envía correos (evaluación del arranque)', async () => {
+    const r = await evaluarAtrasos({ avisar: false })
+    assert.equal(r.creadas, 2)
+    assert.equal(r.avisados, 0)
+    assert.equal(estado.correo.length, 0)
+  })
+
   test('cierra las alertas regularizadas e informa cuántas fueron', async () => {
     estado.regularizadas = 2
     const r = await evaluarAtrasos()
