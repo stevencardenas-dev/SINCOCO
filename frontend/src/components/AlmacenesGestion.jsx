@@ -1,11 +1,20 @@
 import IconoCargando from './IconoCargando.jsx'
-import { useState } from 'react'
-import { ArrowPathIcon, BuildingStorefrontIcon, PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
+import { useEffect, useState } from 'react'
+import {
+  ArrowPathIcon,
+  BuildingStorefrontIcon,
+  PencilSquareIcon,
+  PlusIcon,
+  TrashIcon,
+  WrenchScrewdriverIcon,
+} from '@heroicons/react/24/outline'
 import Modal from './Modal.jsx'
 import ModalFormulario from './ModalFormulario.jsx'
 import BotonActualizar from './BotonActualizar.jsx'
 import AlertaFormulario from './AlertaFormulario.jsx'
 import PageHeader from './PageHeader.jsx'
+import FiltrosDesplegable from './FiltrosDesplegable.jsx'
+import SelectBuscable from './SelectBuscable.jsx'
 import { TablaFicha } from './Ficha.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { herramientasApi } from '../services/herramientas'
@@ -13,10 +22,12 @@ import { useRecurso } from '../hooks/useRecurso'
 import { useFormulario } from '../hooks/useFormulario'
 
 /**
- * Gestión de almacenes (pestaña de Herramientas): crear, editar y dar de baja,
- * con la misma mecánica que Gestión Administrativa. La baja es lógica y no se
- * permite mientras el almacén tenga herramientas activas. Usa los permisos de
- * herramientas (`crear` / `editar` / `dar_baja`).
+ * Almacenes (pestaña de Herramientas): inventario de las herramientas que hay
+ * en cada bodega, con el selector en el panel de filtros, y la gestión de los
+ * almacenes (crear, editar y dar de baja) con la misma mecánica que Gestión
+ * Administrativa. La baja es lógica y no se permite mientras el almacén tenga
+ * herramientas activas. Usa los permisos de herramientas (`crear` / `editar` /
+ * `dar_baja`).
  */
 
 const VACIO = { codigo: '', nombre: '', ubicacion: '', es_central: false }
@@ -34,6 +45,22 @@ export default function AlmacenesGestion({ pestanas }) {
     () => herramientasApi.almacenesGestion.listar({ incluirInactivos }),
     [incluirInactivos],
     { mensaje: 'No se pudieron cargar los almacenes.' },
+  )
+
+  // Inventario: la tabla de almacenes solo dice cuántas hay; aquí se listan.
+  // Arranca en el central (o en el primero) para no abrir la sección vacía.
+  const [almacenId, setAlmacenId] = useState('')
+  useEffect(() => {
+    if (!almacenId && datos?.length) {
+      const inicial = datos.find((a) => Number(a.es_central) === 1) ?? datos[0]
+      setAlmacenId(String(inicial.id))
+    }
+  }, [datos, almacenId])
+  const almacenSel = (datos ?? []).find((a) => String(a.id) === String(almacenId))
+  const inventario = useRecurso(
+    () => (almacenId ? herramientasApi.listar({ almacen_id: almacenId }) : Promise.resolve([])),
+    [almacenId],
+    { mensaje: 'No se pudieron cargar las herramientas del almacén.', reiniciar: true },
   )
 
   const formulario = useFormulario(VACIO, {
@@ -83,7 +110,7 @@ export default function AlmacenesGestion({ pestanas }) {
       <PageHeader
         accion={<BotonActualizar onClick={recargar} />}
         title="Herramientas"
-        subtitle="Almacenes donde se guardan las herramientas"
+        subtitle="Herramientas que hay en cada almacén y gestión de las bodegas"
       >
         {puedeCrear && (
           <button type="button" className="btn-primary" onClick={() => formulario.abrir()}>
@@ -99,6 +126,104 @@ export default function AlmacenesGestion({ pestanas }) {
 
       {error && <AlertaFormulario mensaje={error} />}
       {aviso && <AlertaFormulario tipo="aviso" mensaje={aviso} />}
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-800">Inventario del almacén</h2>
+          <p className="text-xs text-slate-500">
+            Las herramientas guardadas en la bodega elegida, no solo su cantidad.
+          </p>
+        </div>
+
+        <FiltrosDesplegable
+          ariaLabel="Filtros del inventario de herramientas"
+          activos={almacenId ? 1 : 0}
+          titulo="Filtrar herramientas"
+          resumen={
+            almacenSel
+              ? `${almacenSel.codigo}${almacenSel.ubicacion ? ` · ${almacenSel.ubicacion}` : ''}${Number(almacenSel.es_central) === 1 ? ' · Almacén central' : ''}${inventario.datos !== null ? ` · ${inventario.datos.length} ${inventario.datos.length === 1 ? 'herramienta' : 'herramientas'}` : ''}`
+              : 'Elija un almacén para ver su inventario.'
+          }
+        >
+          <div>
+            <label htmlFor="alm-inventario" className="label">
+              Almacén
+            </label>
+            <SelectBuscable
+              id="alm-inventario"
+              className="input"
+              value={almacenId}
+              onChange={(e) => setAlmacenId(e.target.value)}
+            >
+              {(datos ?? []).map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nombre}
+                </option>
+              ))}
+            </SelectBuscable>
+          </div>
+        </FiltrosDesplegable>
+
+        {inventario.error && <AlertaFormulario mensaje={inventario.error} />}
+
+        {inventario.datos === null && !inventario.error && (
+          <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
+            <IconoCargando /> Cargando herramientas…
+          </div>
+        )}
+
+        {inventario.datos !== null && inventario.datos.length === 0 && !inventario.error && (
+          <div className="card flex flex-col items-center gap-2 px-6 py-16 text-center">
+            <WrenchScrewdriverIcon className="h-10 w-10 text-slate-300" />
+            <p className="text-sm font-semibold text-slate-700">
+              {almacenId ? 'Este almacén no tiene herramientas' : 'Elija un almacén para ver sus herramientas'}
+            </p>
+            <p className="text-xs text-slate-500">
+              {almacenId
+                ? 'Cámbielas de almacén desde el catálogo o registre una nueva.'
+                : 'Pulse F para abrir los filtros y seleccione el almacén.'}
+            </p>
+          </div>
+        )}
+
+        {inventario.datos !== null && inventario.datos.length > 0 && (
+          <div className="card overflow-hidden">
+            <TablaFicha
+              paginar
+              clavePagina={almacenId}
+              filas={inventario.datos}
+              minWidth="md:min-w-[720px]"
+              filaClase={() => 'transition hover:bg-slate-50/70'}
+              ficha={{ titulo: (h) => h.nombre, subtitulo: (h) => h.codigo_serial }}
+              columnas={[
+                { titulo: 'Serial', tdClase: 'font-medium tabular-nums text-slate-800', celda: (h) => h.codigo_serial },
+                {
+                  titulo: 'Herramienta',
+                  movil: true,
+                  tdClase: 'text-slate-700',
+                  celda: (h) => (
+                    <>
+                      {h.nombre}
+                      <span className="block text-xs tabular-nums text-slate-400 md:hidden">{h.codigo_serial}</span>
+                      {(h.marca || h.modelo) && (
+                        <p className="text-xs text-slate-400">{[h.marca, h.modelo].filter(Boolean).join(' · ')}</p>
+                      )}
+                    </>
+                  ),
+                },
+                { titulo: 'Estado', tdClase: 'text-slate-600', celda: (h) => h.estado_operativo?.replaceAll('_', ' ') },
+                { titulo: 'Disponibilidad', movil: true, tdClase: 'text-slate-600', celda: (h) => h.disponibilidad?.replaceAll('_', ' ') },
+              ]}
+            />
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-sm font-semibold text-slate-800">Gestión de almacenes</h2>
+          <p className="text-xs text-slate-500">Cree, edite o dé de baja las bodegas y vea cuántas herramientas tiene cada una.</p>
+        </div>
 
       {datos === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
@@ -196,6 +321,7 @@ export default function AlmacenesGestion({ pestanas }) {
           />
         </div>
       )}
+      </section>
 
       <ModalFormulario
         {...formulario.propsModal}
