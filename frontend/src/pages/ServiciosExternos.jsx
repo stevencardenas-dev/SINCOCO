@@ -9,6 +9,7 @@ import AlertaFormulario from '../components/AlertaFormulario.jsx'
 import PageHeader from '../components/PageHeader.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { serviciosExternosApi, proveedoresApi } from '../services/serviciosExternos'
+import { notificacionesApi } from '../services/notificaciones'
 import { proyectosApi } from '../services/proyectos'
 import { actividadesApi } from '../services/actividades'
 import { useRecurso } from '../hooks/useRecurso'
@@ -70,6 +71,18 @@ export default function ServiciosExternos({ pestanas }) {
   const { puede } = useAuth()
   const puedeCrear = puede('servicios_externos.crear')
   const puedeDecidir = puede('servicios_externos.autorizar')
+
+  // HU-32 (criterio 2): avisos de sobrecosto dirigidos al usuario que autoriza.
+  const notificaciones = useRecurso(
+    () => (puedeDecidir ? notificacionesApi.listar({ soloNoLeidas: true }) : Promise.resolve([])),
+    [puedeDecidir],
+    { mensaje: 'No se pudieron cargar las notificaciones.' },
+  )
+  const avisosSobrecosto = (notificaciones.datos ?? []).filter((n) => n.tabla_referencia === 'servicios_externos')
+  const marcarLeida = (n) => notificaciones.ejecutar(() => notificacionesApi.marcarLeida(n.id), {
+    exito: 'Notificación marcada como leída.',
+    error: 'No se pudo marcar la notificación.',
+  })
 
   const [proyectos, setProyectos] = useState([])
   const [proveedores, setProveedores] = useState([])
@@ -214,6 +227,22 @@ export default function ServiciosExternos({ pestanas }) {
 
       {error && <AlertaFormulario mensaje={error} />}
       {aviso && <AlertaFormulario tipo="aviso" mensaje={aviso} />}
+      {notificaciones.error && <AlertaFormulario mensaje={notificaciones.error} />}
+
+      {avisosSobrecosto.length > 0 && (
+        <section aria-label="Servicios por autorizar" className="card space-y-2 border-amber-200 border-l-4 border-l-amber-500 bg-amber-50 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">Avisos de sobrecosto sin leer</p>
+          {avisosSobrecosto.map((n) => (
+            <div key={n.id} className="flex flex-wrap items-start justify-between gap-3 text-sm">
+              <div>
+                <p className="font-semibold text-slate-800">{n.titulo}</p>
+                <p className="text-xs text-slate-600">{n.mensaje}</p>
+              </div>
+              <button type="button" className="btn-ghost text-xs" onClick={() => marcarLeida(n)}>Marcar como leída</button>
+            </div>
+          ))}
+        </section>
+      )}
 
       <div className="card flex flex-wrap items-end justify-between gap-4 px-5 py-4">
         <div className="min-w-[14rem]">

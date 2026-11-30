@@ -55,16 +55,36 @@ export function severidadDe(alerta, hoy = new Date()) {
 const fmtDia = (valor) => String(valor ?? '').slice(0, 10)
 
 /**
+ * Avisa por correo al responsable apenas se crea su alerta. Nunca lanza: sin
+ * correo del responsable o sin SMTP la alerta igual queda creada.
+ */
+async function avisarResponsable({ destino, nombre, titulo, referencia, dias }) {
+  if (!destino) return false
+  try {
+    return await enviarRecordatorioAlerta({
+      destino,
+      nombre,
+      alerta: { titulo, descripcion: titulo, referencia, severidad: severidadPorDias(dias), dias_atraso: dias },
+    })
+  } catch {
+    return false
+  }
+}
+
+/**
  * Genera las alertas que falten para actividades atrasadas y préstamos vencidos.
  * Devuelve cuántas referencias se revisaron y cuántas alertas nuevas se crearon.
  */
 export async function evaluarAtrasos({ esperaHoras = 0 } = {}) {
+  // Escenario alternativo: lo regularizado desde la última evaluación se cierra.
+  const atendidas = await alertaRepository.atenderRegularizadas()
   const [actividades, prestamos] = await Promise.all([
     actividadRepository.atrasadas(),
     prestamoRepository.vencidos(),
   ])
 
   let creadas = 0
+  let avisados = 0
 
   for (const a of actividades) {
     const dias = diasDeAtraso(a.fecha_fin_programada)
@@ -79,7 +99,16 @@ export async function evaluarAtrasos({ esperaHoras = 0 } = {}) {
       tablaReferencia: 'actividades',
       esperaHoras,
     })
-    if (creada) creadas++
+    if (creada) {
+      creadas++
+      if (await avisarResponsable({
+        destino: a.responsable_email,
+        nombre: a.responsable_nombre,
+        titulo: `Actividad atrasada: ${a.nombre}`,
+        referencia: `${a.nombre} · ${a.proyecto_nombre}`,
+        dias,
+      })) avisados++
+    }
   }
 
   for (const p of prestamos) {
@@ -95,12 +124,23 @@ export async function evaluarAtrasos({ esperaHoras = 0 } = {}) {
       tablaReferencia: 'prestamos_herramientas',
       esperaHoras,
     })
-    if (creada) creadas++
+    if (creada) {
+      creadas++
+      if (await avisarResponsable({
+        destino: p.trabajador_email,
+        nombre: p.trabajador_nombre,
+        titulo: `Herramienta pendiente de devolución: ${p.herramienta_nombre}`,
+        referencia: `${p.herramienta_nombre} · ${p.proyecto_nombre}`,
+        dias,
+      })) avisados++
+    }
   }
 
   return {
     evaluadas: { actividades: actividades.length, prestamos: prestamos.length },
     creadas,
+    avisados,
+    atendidas,
   }
 }
 

@@ -1,4 +1,5 @@
-import { historialDeTrabajador, documentoHistorial } from '../services/historialAsignacionService.js'
+import { historialDeTrabajador } from '../services/historialAsignacionService.js'
+import { pdfHistorial } from '../services/historialAsignacionPdf.js'
 import { asyncHandler } from '../utils/http.js'
 
 /**
@@ -6,7 +7,7 @@ import { asyncHandler } from '../utils/http.js'
  *
  * `GET /api/trabajadores/:id/asignaciones` devuelve la lista ordenada por fecha
  * de inicio; `GET .../asignaciones/documento` descarga el mismo contenido como
- * documento imprimible con los filtros y la fecha de generación.
+ * PDF con los filtros aplicados y la fecha de generación.
  */
 
 const incluirInactivos = (req) => ['1', 'true'].includes(String(req.query.incluir_inactivos ?? ''))
@@ -24,9 +25,10 @@ export const descargarDocumento = asyncHandler(async (req, res) => {
   const historial = await historialDeTrabajador(req.params.id, {
     incluirInactivos: incluirInactivos(req),
   })
-  const { nombreArchivo, contenido } = documentoHistorial(historial)
-  res.setHeader('Content-Type', 'text/html; charset=utf-8')
+  const { nombreArchivo, buffer } = await pdfHistorial(historial)
+  res.setHeader('Content-Type', 'application/pdf')
   res.setHeader('Content-Disposition', `attachment; filename="${nombreArchivo}"`)
+  res.setHeader('Content-Length', buffer.length)
   res.setHeader('Cache-Control', 'no-store')
-  return res.send(contenido)
+  return res.send(buffer)
 })
