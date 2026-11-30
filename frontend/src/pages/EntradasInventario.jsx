@@ -29,6 +29,12 @@ import SelectBuscable from '../components/SelectBuscable.jsx'
  */
 const LINEA = { material_id: '', cantidad: '', costo_unitario: '' }
 const FILTROS_VACIOS = { buscar: '', almacen: '', desde: '', hasta: '' }
+/** HU-41: promedio histórico del proveedor, visible al elegirlo. */
+const desempeno = (p) =>
+  Number(p.calificaciones) > 0
+    ? `calidad ${Number(p.calidad_promedio)} · puntualidad ${Number(p.puntualidad_promedio)} (${p.calificaciones})`
+    : 'sin calificar'
+
 const VACIO = { almacen_id: '', proveedor_id: '', numero_factura_remision: '', orden_compra_id: '', observaciones: '' }
 
 export default function EntradasInventario({ pestanas }) {
@@ -143,7 +149,7 @@ export default function EntradasInventario({ pestanas }) {
           </div>
           <div>
             <label htmlFor="ei-proveedor" className="label">Proveedor</label>
-            {selectDe('ei-proveedor', form.proveedor_id, cambiar('proveedor_id'), (proveedores.datos ?? []).map((p) => [p.id, p.razon_social]))}
+            {selectDe('ei-proveedor', form.proveedor_id, cambiar('proveedor_id'), (proveedores.datos ?? []).map((p) => [p.id, `${p.razon_social} — ${desempeno(p)}`]))}
           </div>
 
           <div className="space-y-3 sm:col-span-2">
