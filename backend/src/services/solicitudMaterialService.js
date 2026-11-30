@@ -141,6 +141,7 @@ export const trabajadoresEntrega = () => repo.trabajadoresEntrega()
 export async function aprobarSolicitud(id, body = {}, ctx) {
   const s = await cargar(id)
   if (s.estado !== 'PENDIENTE') throw new AppError(`No se puede aprobar una solicitud en estado ${s.estado}`, 409)
+  await verificarProyectoOperable(s.proyecto_id) // HU-38: no se atienden solicitudes de un proyecto congelado o finalizado
   const indicadas = new Map((Array.isArray(body.detalles) ? body.detalles : []).map((d) => [Number(d?.detalle_id), d]))
   const aprobadas = s.detalles.map((l) => {
     const d = indicadas.get(Number(l.id))

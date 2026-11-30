@@ -113,7 +113,9 @@ export function pdfHistorial(historial, { generadoEn = new Date(), comprimir = t
         a.actividad_nombre ?? 'Todo el proyecto',
         a.rol_en_proyecto ?? '—',
         fecha(a.fecha_inicio),
-        fecha(a.fecha_fin_programada),
+        Number(a.extensiones) > 0
+          ? `${fecha(a.fecha_fin_programada)} (original ${fecha(a.fecha_fin_original)}, ${a.extensiones} ext.)`
+          : fecha(a.fecha_fin_programada),
         fecha(a.fecha_fin_real),
         TITULO_ESTADO[a.estado] ?? String(a.estado ?? '—'),
       ]

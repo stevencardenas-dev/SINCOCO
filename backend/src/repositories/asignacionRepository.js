@@ -277,7 +277,11 @@ export async function historialTrabajador(trabajadorId, { incluirInactivos = fal
             a.rol_en_proyecto, a.estado, a.observaciones,
             p.nombre AS proyecto_nombre, p.codigo AS proyecto_codigo,
             p.activo AS proyecto_activo,
-            act.nombre AS actividad_nombre
+            act.nombre AS actividad_nombre,
+            -- HU-31 · criterio 5: fin original (antes de la primera extensión) y número de extensiones.
+            COALESCE((SELECT e.fecha_fin_anterior FROM extensiones_asignacion e
+                       WHERE e.asignacion_id = a.id ORDER BY e.id LIMIT 1), a.fecha_fin_programada) AS fecha_fin_original,
+            (SELECT COUNT(*) FROM extensiones_asignacion e WHERE e.asignacion_id = a.id) AS extensiones
        FROM asignaciones_personal a
        JOIN proyectos p ON p.id = a.proyecto_id
        LEFT JOIN actividades act ON act.id = a.actividad_id
