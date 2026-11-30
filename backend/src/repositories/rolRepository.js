@@ -2,12 +2,12 @@ import { pool } from '../db/pool.js'
 
 /**
  * Repositorio de `roles` y de su matriz de permisos (`roles_permisos`).
- * No hay baja lógica de roles: la tabla no tiene columna `activo` y los
- * permisos asociados se van con el rol por la FK CASCADE.
+ * HU-18: baja lógica. Un rol dado de baja queda con activo = 0 y se renombra
+ * (`nombre` es UNIQUE) para liberar el nombre; sus permisos se conservan.
  */
 
 export async function listar() {
-  const [rows] = await pool.query('SELECT id, nombre, descripcion FROM roles ORDER BY id')
+  const [rows] = await pool.query('SELECT id, nombre, descripcion FROM roles WHERE activo = 1 ORDER BY id')
   return rows
 }
 
@@ -19,6 +19,7 @@ export async function listarConConteos() {
             (SELECT COUNT(*) FROM usuarios u WHERE u.rol_id = r.id AND u.activo = 1) AS usuarios_activos
        FROM roles r
        LEFT JOIN roles_permisos rp ON rp.rol_id = r.id
+      WHERE r.activo = 1
       GROUP BY r.id, r.nombre, r.descripcion
       ORDER BY r.id`,
   )
@@ -26,7 +27,7 @@ export async function listarConConteos() {
 }
 
 export async function findById(id) {
-  const [[fila]] = await pool.query('SELECT id, nombre, descripcion FROM roles WHERE id = ?', [id])
+  const [[fila]] = await pool.query('SELECT id, nombre, descripcion FROM roles WHERE id = ? AND activo = 1', [id])
   return fila || null
 }
 
@@ -51,8 +52,14 @@ export async function update(id, campos) {
   ])
 }
 
-export async function remove(id) {
-  await pool.query('DELETE FROM roles WHERE id = ?', [id])
+export async function remove(id, usuarioId = null) {
+  await pool.query(
+    `UPDATE roles
+        SET activo = 0, fecha_baja = NOW(), baja_por_usuario_id = ?,
+            nombre = LEFT(CONCAT('#baja', id, ' ', nombre), 50)
+      WHERE id = ? AND activo = 1`,
+    [usuarioId, id],
+  )
 }
 
 export async function contarUsuarios(id) {
@@ -76,7 +83,7 @@ export async function listarAsignaciones() {
   const [rows] = await pool.query(
     `SELECT rp.rol_id, rp.permiso_id
        FROM roles_permisos rp
-       JOIN roles r ON r.id = rp.rol_id
+       JOIN roles r ON r.id = rp.rol_id AND r.activo = 1
        JOIN permisos p ON p.id = rp.permiso_id
       ORDER BY rp.rol_id, p.modulo, p.nombre`,
   )

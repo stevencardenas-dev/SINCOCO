@@ -22,7 +22,8 @@ export async function iniciarSesion({ username, password } = {}, ctx = {}) {
 
   const user = await usuarioRepository.findParaLogin(username)
   if (!user) throw new AppError('Credenciales inválidas', 401)
-  if (user.estado !== 'ACTIVO') {
+  // HU-01: una cuenta dada de baja (activo = 0) tampoco entra, aunque su estado diga ACTIVO.
+  if (user.estado !== 'ACTIVO' || user.activo === 0) {
     const leyenda = user.estado === 'BLOQUEADO' ? 'bloqueada' : 'inactiva'
     throw new AppError(`Cuenta ${leyenda}. Contacte al administrador.`, 403)
   }
