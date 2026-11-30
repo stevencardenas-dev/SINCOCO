@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
-import { PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
+import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import PageHeader from '../components/PageHeader.jsx'
 import ModalFormulario from '../components/ModalFormulario.jsx'
+import Modal from '../components/Modal.jsx'
+import AlertaFormulario from '../components/AlertaFormulario.jsx'
 import BotonActualizar from '../components/BotonActualizar.jsx'
 import { useAuth } from '../context/AuthContext.jsx'
 import { ordenesCompraApi } from '../services/ordenesCompra'
-import { proveedoresApi } from '../services/proveedores'
-import { proyectosApi } from '../services/proyectos'
-import { materialesApi } from '../services/materiales'
 import { useRecurso } from '../hooks/useRecurso'
 import { fmtFecha } from '../lib/format.js'
 import { mensajeError } from '../lib/errores'
@@ -31,7 +30,7 @@ const ESTADOS = {
 const ACCIONES = [
   ['enviar-aprobacion', 'Enviar a aprobación', ['BORRADOR'], 'ordenes_compra.crear'],
   ['aprobar', 'Aprobar', ['PENDIENTE_APROBACION'], 'ordenes_compra.aprobar'],
-  ['rechazar', 'Rechazar', ['PENDIENTE_APROBACION'], 'ordenes_compra.aprobar'],
+  ['rechazar', 'Devolver', ['PENDIENTE_APROBACION'], 'ordenes_compra.aprobar'],
   ['enviar-proveedor', 'Enviar al proveedor', ['APROBADA'], 'ordenes_compra.crear'],
   ['cancelar', 'Cancelar', ['BORRADOR', 'PENDIENTE_APROBACION', 'APROBADA', 'ENVIADA_PROVEEDOR'], 'ordenes_compra.crear'],
 ]
@@ -47,16 +46,20 @@ export default function OrdenesCompra({ pestanas }) {
   const [form, setForm] = useState(null)
   const [error, setError] = useState('')
   const [guardando, setGuardando] = useState(false)
+  const [devolucion, setDevolucion] = useState(null) // { orden, motivo }
   const [opciones, setOpciones] = useState({ proveedores: [], proyectos: [], materiales: [] })
 
   useEffect(() => {
     if (!form || opciones.proveedores.length) return
-    const activos = (p) => p.then((l) => l.filter((x) => x.activo !== 0 && x.activo !== false)).catch(() => [])
-    Promise.all([activos(proveedoresApi.listar()), activos(proyectosApi.listar()), activos(materialesApi.listar())])
-      .then(([proveedores, proyectos, materiales]) => setOpciones({ proveedores, proyectos, materiales }))
+    ordenesCompraApi.opciones()
+      .then(setOpciones)
+      .catch((e) => setError(mensajeError(e, 'No se pudieron cargar las listas del formulario.')))
   }, [form, opciones.proveedores.length])
 
   const campo = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  // Vista previa con la misma cuenta del backend: líneas redondeadas a 2 decimales más impuestos.
+  const subtotal = (form?.detalles ?? []).reduce((t, d) => t + Math.round(Number(d.cantidad) * Number(d.precio_unitario) * 100) / 100, 0)
+  const impuestos = Number(form?.monto_impuestos || 0)
   const linea = (i, k) => (e) =>
     setForm({ ...form, detalles: form.detalles.map((d, j) => (j === i ? { ...d, [k]: e.target.value } : d)) })
 
@@ -64,15 +67,17 @@ export default function OrdenesCompra({ pestanas }) {
     setGuardando(true)
     setError('')
     try {
-      await ordenesCompraApi.crear({
-        ...form,
+      const { id, ...datosForm } = form
+      const cuerpo = {
+        ...datosForm,
         enviar_aprobacion: enviarAprobacion,
         detalles: form.detalles.map((d) => ({
           material_id: Number(d.material_id),
           cantidad: Number(d.cantidad),
           precio_unitario: Number(d.precio_unitario),
         })),
-      })
+      }
+      await (id ? ordenesCompraApi.editar(id, cuerpo) : ordenesCompraApi.crear(cuerpo))
       setForm(null)
       recargar()
     } catch (e) {
@@ -82,7 +87,43 @@ export default function OrdenesCompra({ pestanas }) {
     }
   }
 
+  const editar = (o) => {
+    setError('')
+    setForm({
+      id: o.id,
+      proveedor_id: String(o.proveedor_id),
+      proyecto_id: String(o.proyecto_id),
+      fecha_entrega_estimada: String(o.fecha_entrega_estimada ?? '').slice(0, 10),
+      monto_impuestos: String(Number(o.monto_impuestos)),
+      observaciones: o.observaciones ?? '',
+      detalles: o.detalles.map((d) => ({
+        material_id: String(d.material_id),
+        cantidad: String(Number(d.cantidad_pedida)),
+        precio_unitario: String(Number(d.precio_unitario)),
+      })),
+    })
+  }
+
+  async function devolver(e) {
+    e.preventDefault()
+    setGuardando(true)
+    setError('')
+    try {
+      await ordenesCompraApi.transicion(devolucion.orden.id, 'rechazar', { motivo: devolucion.motivo })
+      setDevolucion(null)
+      recargar()
+    } catch (err) {
+      setError(mensajeError(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
   async function ejecutar(o, accion, etiqueta) {
+    if (accion === 'rechazar') {
+      setError('')
+      return setDevolucion({ orden: o, motivo: '' })
+    }
     if (accion === 'cancelar' && !window.confirm(`¿Cancelar la orden ${o.codigo}?`)) return
     try {
       await ordenesCompraApi.transicion(o.id, accion)
@@ -129,9 +170,17 @@ export default function OrdenesCompra({ pestanas }) {
                 <td className="px-4 py-3 text-right tabular-nums">{cop(o.monto_total)}</td>
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ESTADOS[o.estado] || ''}`}>{o.estado.replaceAll('_', ' ')}</span>
+                  {o.estado === 'BORRADOR' && o.motivo_devolucion && (
+                    <p className="mt-1 max-w-[16rem] text-xs text-amber-700">Devuelta: {o.motivo_devolucion}</p>
+                  )}
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap gap-1">
+                    {o.estado === 'BORRADOR' && puede('ordenes_compra.crear') && (
+                      <button type="button" className="btn-accion btn-accion-editar" onClick={() => editar(o)}>
+                        <PencilSquareIcon className="h-4 w-4" /> Editar
+                      </button>
+                    )}
                     {ACCIONES.filter(([, , desde, permiso]) => desde.includes(o.estado) && puede(permiso)).map(([accion, etiqueta]) => (
                       <button key={accion} type="button" className="btn-ghost text-xs" onClick={() => ejecutar(o, accion, etiqueta)}>
                         {etiqueta}
@@ -147,7 +196,7 @@ export default function OrdenesCompra({ pestanas }) {
 
       <ModalFormulario
         abierto={!!form}
-        titulo="Nueva orden de compra"
+        titulo={form?.id ? 'Editar orden de compra' : 'Nueva orden de compra'}
         ancho="max-w-3xl"
         onGuardar={() => guardar(false)}
         onCerrar={() => setForm(null)}
@@ -200,12 +249,36 @@ export default function OrdenesCompra({ pestanas }) {
                 <PlusIcon className="h-4 w-4" /> Agregar material
               </button>
             </fieldset>
+            <dl aria-live="polite" className="space-y-1 rounded-xl bg-slate-50 px-4 py-3 text-sm tabular-nums">
+              <div className="flex justify-between gap-3 text-slate-600"><dt>Subtotal</dt><dd>{cop(subtotal)}</dd></div>
+              <div className="flex justify-between gap-3 text-slate-600"><dt>Impuestos</dt><dd>{cop(impuestos)}</dd></div>
+              <div className="flex justify-between gap-3 border-t border-slate-200 pt-1 font-semibold text-slate-900"><dt>Total</dt><dd>{cop(subtotal + impuestos)}</dd></div>
+            </dl>
             <label className="block text-sm">Observaciones
               <textarea className="input" rows={2} value={form.observaciones} onChange={campo('observaciones')} />
             </label>
           </div>
         )}
       </ModalFormulario>
+
+      {devolucion && (
+        <Modal abierto lateral titulo="Devolver orden de compra" subtitulo={`${devolucion.orden.codigo} · ${devolucion.orden.proveedor}`}
+          onCerrar={() => setDevolucion(null)}>
+          <form onSubmit={devolver} className="space-y-4">
+            {error && <AlertaFormulario mensaje={error} />}
+            <div>
+              <label htmlFor="oc-motivo" className="label">Motivo de la devolución</label>
+              <textarea id="oc-motivo" rows={3} maxLength={500} required className="input" value={devolucion.motivo}
+                placeholder="Qué debe corregir quien creó la orden"
+                onChange={(e) => setDevolucion({ ...devolucion, motivo: e.target.value })} />
+            </div>
+            <div className="flex gap-2">
+              <button type="submit" className="btn-primary" disabled={guardando}>Devolver a borrador</button>
+              <button type="button" className="btn-ghost" onClick={() => setDevolucion(null)}>Cerrar</button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }
