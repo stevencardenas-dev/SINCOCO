@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRightOnRectangleIcon, Bars3Icon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../context/AuthContext.jsx'
+import logoUfps from '../assets/ufps-ingenieria-sistemas.png'
 
 const TITLES = {
   '/': 'Dashboard',
@@ -109,6 +110,14 @@ export default function Topbar({ onMenuClick }) {
               <ArrowRightOnRectangleIcon className="h-4 w-4" />
             </button>
           </div>
+
+          {/* Logo institucional: el archivo es blanco; `brightness-0` lo pinta
+              negro para que contraste con la barra clara. */}
+          <img
+            src={logoUfps}
+            alt="Universidad Francisco de Paula Santander · Programa de Ingeniería de Sistemas"
+            className="h-7 w-auto brightness-0 sm:h-8"
+          />
         </div>
       </div>
     </header>

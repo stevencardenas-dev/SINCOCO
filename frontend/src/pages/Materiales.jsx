@@ -118,8 +118,18 @@ function InventarioPorAlmacen({ pestanas }) {
 
       {(errorAlmacenes || error) && <AlertaFormulario mensaje={errorAlmacenes || error} />}
 
-      <div className="card p-5">
-        <div className="max-w-md">
+      {/* El almacén va en el panel de filtros (atajo F), como en los demás listados. */}
+      <FiltrosDesplegable
+        ariaLabel="Filtros del inventario por almacén"
+        activos={almacenId ? 1 : 0}
+        titulo="Filtrar inventario"
+        resumen={
+          almacen
+            ? `${almacen.codigo}${almacen.ubicacion ? ` · ${almacen.ubicacion}` : ''}${Number(almacen.es_central) === 1 ? ' · Almacén central' : ''}${materiales !== null ? ` · ${materiales.length} ${materiales.length === 1 ? 'material' : 'materiales'} con existencia` : ''}`
+            : 'Elija un almacén para ver su inventario.'
+        }
+      >
+        <div>
           <label htmlFor="inv-almacen" className="label">
             Almacén
           </label>
@@ -137,20 +147,7 @@ function InventarioPorAlmacen({ pestanas }) {
             ))}
           </SelectBuscable>
         </div>
-        {almacen && (
-          <p className="mt-3 text-xs text-slate-500">
-            {almacen.codigo}
-            {almacen.ubicacion ? ` · ${almacen.ubicacion}` : ''}
-            {Number(almacen.es_central) === 1 ? ' · Almacén central' : ''}
-          </p>
-        )}
-        {materiales !== null && (
-          <p className="mt-1 text-xs text-slate-500">
-            {materiales.length} {materiales.length === 1 ? 'material' : 'materiales'} con existencia en este
-            almacén
-          </p>
-        )}
-      </div>
+      </FiltrosDesplegable>
 
       {materiales === null && !error && (
         <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
@@ -161,8 +158,14 @@ function InventarioPorAlmacen({ pestanas }) {
       {materiales !== null && materiales.length === 0 && !error && (
         <div className="card flex flex-col items-center gap-2 px-6 py-16 text-center">
           <CubeIcon className="h-10 w-10 text-slate-300" />
-          <p className="text-sm font-semibold text-slate-700">Este almacén no tiene materiales con existencia</p>
-          <p className="text-xs text-slate-500">Registre una entrada de inventario o elija otro almacén.</p>
+          <p className="text-sm font-semibold text-slate-700">
+            {almacenId ? 'Este almacén no tiene materiales con existencia' : 'Elija un almacén para ver su inventario'}
+          </p>
+          <p className="text-xs text-slate-500">
+            {almacenId
+              ? 'Registre una entrada de inventario o elija otro almacén.'
+              : 'Pulse F para abrir los filtros y seleccione el almacén.'}
+          </p>
         </div>
       )}
 
