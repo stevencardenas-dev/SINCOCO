@@ -643,6 +643,8 @@ function CatalogoHerramientas({ pestanas }) {
       {herramientas !== null && herramientas.length > 0 && (
         <div className="card overflow-hidden">
           <TablaFicha
+            paginar
+            clavePagina={`${JSON.stringify(filtros)}|${incluirInactivos}`}
             filas={herramientas}
             minWidth="md:min-w-[860px]"
             filaClase={() => 'transition hover:bg-slate-50/70'}

@@ -99,6 +99,7 @@ Generada leyendo backend/src/server.js (punto de montaje) y backend/src/routes/*
 | /api/materiales/:id/baja | PATCH | materiales.dar_baja |
 | /api/materiales/:id/reactivar | PATCH | materiales.dar_baja |
 | /api/notificaciones | GET | solo token: datos propios o alcance por usuario |
+| /api/notificaciones/leidas | PATCH | solo token: datos propios o alcance por usuario |
 | /api/notificaciones/:id/leida | PATCH | solo token: datos propios o alcance por usuario |
 | /api/perfil | GET | solo token: datos propios o alcance por usuario |
 | /api/perfil | PATCH | solo token: datos propios o alcance por usuario |

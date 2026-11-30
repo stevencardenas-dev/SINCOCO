@@ -485,6 +485,8 @@ export default function Proveedores({ pestanas }) {
       {proveedores !== null && proveedores.length > 0 && (
         <div className="card overflow-hidden">
           <TablaFicha
+            paginar
+            clavePagina={`${JSON.stringify(filtros)}|${incluirInactivos}`}
             filas={proveedores}
             minWidth="md:min-w-[860px]"
             filaClase={() => 'transition hover:bg-slate-50/70'}

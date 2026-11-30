@@ -7,10 +7,10 @@ import { fmtFechaHora } from '../lib/format.js'
 import { mensajeError } from '../lib/errores'
 
 /**
- * HU-22 · últimas evidencias de avance del conjunto de proyectos.
+ * HU-22 · últimas evidencias de avance de las actividades de los proyectos.
  *
- * El dashboard muestra qué se documentó en obra recientemente, con acceso al
- * archivo y al proyecto donde se registró.
+ * El dashboard muestra qué actividades se documentaron en obra recientemente,
+ * con acceso al archivo y al proyecto donde se registró.
  */
 export default function EvidenciasRecientes() {
   const [evidencias, setEvidencias] = useState(null)
@@ -37,7 +37,7 @@ export default function EvidenciasRecientes() {
         )
       ) : evidencias.length === 0 ? (
         <p className="estado-vacio">
-          Aún no hay evidencias adjuntas. Se cargan al registrar el avance de una actividad.
+          Aún no hay actividades con evidencias. Se adjuntan al registrar el avance.
         </p>
       ) : (
         <ul className="grid gap-x-6 text-sm md:grid-cols-2">

@@ -146,7 +146,7 @@ export default function App() {
           <Route
             path="solicitudes"
             element={
-              <RutaPorPermiso permisos={['solicitudes_herramientas.listar']}>
+              <RutaPorPermiso permisos={['solicitudes_herramientas.listar', 'solicitudes_materiales.listar']}>
                 <Solicitudes />
               </RutaPorPermiso>
             }

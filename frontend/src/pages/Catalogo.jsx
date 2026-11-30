@@ -231,6 +231,8 @@ export default function Catalogo() {
             <span>Los registros en uso conservan el dato aunque se den de baja</span>
           </div>
           <TablaFicha
+            paginar
+            clavePagina={`${tipo}|${incluirInactivos}`}
             filas={datos}
             minWidth="md:min-w-[760px]"
             filaClase={(f) => `transition hover:bg-slate-50/70 ${f.activo ? '' : 'bg-slate-50/60'}`}

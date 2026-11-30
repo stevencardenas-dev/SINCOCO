@@ -1,5 +1,6 @@
 import { Fragment, useState } from 'react'
 import PageHeader from '../components/PageHeader.jsx'
+import Paginacion from '../components/Paginacion.jsx'
 import BotonActualizar from '../components/BotonActualizar.jsx'
 import AlertaFormulario from '../components/AlertaFormulario.jsx'
 import FiltrosDesplegable from '../components/FiltrosDesplegable.jsx'
@@ -9,6 +10,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { costosApi } from '../services/costos'
 import { useRecurso } from '../hooks/useRecurso'
 import { useFiltros } from '../hooks/useFiltros'
+import { usePaginacion } from '../hooks/usePaginacion'
 import { coincide } from '../lib/busqueda.js'
 import { fmtCOP, fmtFechaHora } from '../lib/format.js'
 
@@ -116,6 +118,7 @@ export default function Costos() {
       (!filtros.semaforo || p.semaforo === filtros.semaforo),
   )
   const ultima = costos.datos?.ultima_consolidacion
+  const pag = usePaginacion(proyectos, { clave: JSON.stringify(filtros) })
 
   const opciones = (id, etiqueta, campo, valores, todos) => (
     <div>
@@ -185,7 +188,7 @@ export default function Costos() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {proyectos.map((p) => {
+                {pag.visibles.map((p) => {
                   const s = SEMAFORO[p.semaforo] ?? SEMAFORO.SIN_DATOS
                   const visible = abierto === p.id && !p.sin_datos
                   return (
@@ -238,6 +241,7 @@ export default function Costos() {
             </table>
           </div>
         )}
+        <Paginacion paginacion={pag} />
       </section>
 
       <p className="text-xs text-slate-500">

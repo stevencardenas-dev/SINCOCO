@@ -495,6 +495,8 @@ export default function ServiciosExternos({ pestanas }) {
       {servicios !== null && servicios.length > 0 && (
         <div className="card overflow-hidden">
           <TablaFicha
+            paginar
+            clavePagina={filtroProyecto}
             filas={servicios}
             minWidth="md:min-w-[980px]"
             filaClase={() => 'transition hover:bg-slate-50/70'}

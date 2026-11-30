@@ -1,7 +1,9 @@
 import { Fragment, useMemo, useState } from 'react'
 import { ChevronDownIcon, ChevronUpIcon, ChevronUpDownIcon, EyeIcon } from '@heroicons/react/24/outline'
 import Modal from './Modal.jsx'
+import Paginacion from './Paginacion.jsx'
 import { alternarOrden, comparar } from '../lib/ordenarTabla.js'
+import { usePaginacion } from '../hooks/usePaginacion'
 
 /**
  * Ficha de un registro (ventana): los datos de las columnas que el celular
@@ -91,6 +93,11 @@ function claveOrden(columna, fila) {
  * de al centro. Sirve cuando hay celdas de varias líneas: así el texto, los
  * selectores y los botones de la fila quedan a la misma altura. Los controles
  * más altos que una línea de texto llevan `-my-1` para centrarse en ese renglón.
+ *
+ * `paginar`: muestra la lista en páginas de `tamanoPagina` filas (10 por
+ * defecto) con su pie `Paginacion`. Se ordena la lista completa antes de
+ * paginar. `clavePagina` identifica los filtros aplicados: al cambiarlos se
+ * vuelve a la primera página.
  */
 export function TablaFicha({
   filas,
@@ -104,6 +111,9 @@ export function TablaFicha({
   ficha,
   alinearArriba = false,
   compacta = false,
+  paginar = false,
+  tamanoPagina = 10,
+  clavePagina = '',
 }) {
   const [fichaId, setFichaId] = useState(null)
   const [orden, setOrden] = useState(null) // { titulo, desc }
@@ -120,6 +130,9 @@ export function TablaFicha({
 
   // Ciclo: ascendente → descendente → sin orden.
   const alternar = (titulo) => setOrden((o) => alternarOrden(o, titulo))
+
+  const paginacion = usePaginacion(filasOrdenadas, { tamano: tamanoPagina, clave: clavePagina })
+  const visibles = paginar ? paginacion.visibles : filasOrdenadas
 
   const ocultas = columnas.filter((c) => !c.movil && !c.acciones)
   const accionesCols = columnas.filter((c) => c.acciones)
@@ -176,7 +189,7 @@ export function TablaFicha({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {filas.length === 0 && vacia}
-            {filasOrdenadas.map((f) => (
+            {visibles.map((f) => (
               <tr
                 key={getId(f)}
                 className={`${alinearArriba ? 'align-top' : ''} ${filaClase?.(f) ?? ''}`}
@@ -207,6 +220,8 @@ export function TablaFicha({
           </tbody>
         </table>
       </div>
+
+      {paginar && <Paginacion paginacion={paginacion} />}
 
       {actual && (
         <Ficha

@@ -17,3 +17,12 @@ export async function marcarLeida(id, usuarioId) {
   const [r] = await pool.query('UPDATE notificaciones SET leida = 1 WHERE id = ? AND usuario_id = ?', [id, usuarioId])
   return r.affectedRows > 0
 }
+
+/** Marca de una vez todas las notificaciones pendientes del usuario. */
+export async function marcarTodasLeidas(usuarioId) {
+  const [r] = await pool.query(
+    'UPDATE notificaciones SET leida = 1 WHERE usuario_id = ? AND leida = 0',
+    [usuarioId],
+  )
+  return r.affectedRows
+}

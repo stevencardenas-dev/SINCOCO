@@ -177,6 +177,8 @@ export default function ActasRecepcion({ pestanas }) {
           </p>
         ) : (
           <TablaFicha
+            paginar
+            clavePagina={estado}
             filas={actas.datos}
             minWidth="md:min-w-[900px]"
             filaClase={() => 'transition hover:bg-slate-50/70'}

@@ -415,6 +415,8 @@ export default function Usuarios() {
       ) : (
         <div className="card overflow-hidden">
           <TablaFicha
+            paginar
+            clavePagina={`${JSON.stringify(filtros)}|${incluirInactivos}`}
             filas={visibles}
             minWidth="md:min-w-[680px]"
             theadClase="text-slate-500"

@@ -119,6 +119,8 @@ export default function AlmacenesGestion({ pestanas }) {
             {totalActivos} activos de {datos.length} almacenes
           </div>
           <TablaFicha
+            paginar
+            clavePagina={String(incluirInactivos)}
             filas={datos}
             minWidth="md:min-w-[720px]"
             filaClase={(a) => `transition hover:bg-slate-50/70 ${a.activo ? '' : 'bg-slate-50/60'}`}

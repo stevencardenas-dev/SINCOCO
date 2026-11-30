@@ -189,6 +189,8 @@ export default function Incidencias() {
       {incidencias !== null && incidencias.length > 0 && (
         <div className="card overflow-hidden">
           <TablaFicha
+            paginar
+            clavePagina={JSON.stringify(filtros)}
             filas={incidencias}
             minWidth="md:min-w-[900px]"
             filaClase={() => 'transition hover:bg-slate-50/70'}

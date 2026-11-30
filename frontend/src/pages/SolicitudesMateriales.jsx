@@ -26,11 +26,10 @@ import { fmtFecha } from '../lib/format.js'
 import SelectBuscable from '../components/SelectBuscable.jsx'
 
 /**
- * Solicitudes de materiales, en dos pantallas:
- *  - Solicitudes → Materiales (HU-08): el maestro de obra (y el administrador) piden
- *    materiales para una actividad y siguen su estado.
- *  - Materiales → Despachos (`despachos`; HU-36 · HU-26): bodega y el administrador
- *    aprueban, rechazan, despachan y cancelan saldos.
+ * Solicitudes de materiales (HU-08 · HU-36 · HU-26), una sola pantalla en
+ * Solicitudes → Materiales: el maestro de obra (y el administrador) piden
+ * materiales para una actividad y siguen su estado; bodega y el administrador
+ * aprueban, rechazan, despachan y cancelan saldos.
  * Estados: pendiente, aprobada, despachada (parcial/total), rechazada y cancelada.
  */
 const ESTADOS = {
@@ -52,11 +51,11 @@ const sugeridoDespacho = (d) => pendienteDespacho(d) || Math.max(0, Number(d.por
 const FILTROS_VACIOS = { buscar: '', estado: '', proyecto: '', desde: '' }
 const VACIO = { proyecto_id: '', actividad_id: '', fecha_requerida: '', observaciones: '' }
 
-export default function SolicitudesMateriales({ pestanas, despachos = false }) {
+export default function SolicitudesMateriales({ pestanas }) {
   const { puede } = useAuth()
-  // Pedir es de Solicitudes y atender es de Despachos; quien no entra a Materiales atiende en Solicitudes.
-  const puedeCrear = !despachos && puede('solicitudes_materiales.crear')
-  const puedeResolver = puede('solicitudes_materiales.resolver') && (despachos || !puede('materiales.listar'))
+  // Pedir y atender conviven en la misma tabla, cada uno con su permiso.
+  const puedeCrear = puede('solicitudes_materiales.crear')
+  const puedeResolver = puede('solicitudes_materiales.resolver')
   const [form, setForm] = useState(VACIO)
   const [lineas, setLineas] = useState([{ ...LINEA }])
   const [actividades, setActividades] = useState([])
@@ -90,7 +89,15 @@ export default function SolicitudesMateriales({ pestanas, despachos = false }) {
   }, [form.proyecto_id])
 
   const cambiarLinea = (i, campo) => (e) => { setLineas(lineas.map((l, j) => (j === i ? { ...l, [campo]: e.target.value } : l))); setError(''); setExcesos([]); setConfirmaExceso(false) }
-  const marcarLeida = (n) => notificaciones.ejecutar(() => notificacionesApi.marcarLeida(n.id), { error: 'No se pudo marcar la notificación.' })
+  const marcarLeida = (n) => notificaciones.ejecutar(() => notificacionesApi.marcarLeida(n.id), {
+    exito: 'Notificación marcada como leída.',
+    error: 'No se pudo marcar la notificación.',
+  })
+  const marcarTodasLeidas = () =>
+    notificaciones.ejecutar(() => notificacionesApi.marcarTodas(), {
+      exito: 'Notificaciones marcadas como leídas.',
+      error: 'No se pudieron marcar las notificaciones.',
+    })
 
   const enviar = async (e) => {
     e.preventDefault()
@@ -334,7 +341,7 @@ export default function SolicitudesMateriales({ pestanas, despachos = false }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader accion={<BotonActualizar onClick={solicitudes.recargar} />} title={despachos ? 'Despachos de materiales' : 'Solicitud de materiales'} subtitle={despachos ? 'Apruebe las solicitudes, despache y cierre los saldos pendientes' : 'Pida materiales al inventario para una actividad y siga su aprobación y despacho'}>
+      <PageHeader accion={<BotonActualizar onClick={solicitudes.recargar} />} title="Solicitudes de materiales" subtitle="Pida materiales al inventario para una actividad y siga su aprobación y despacho">
         {puedeCrear && (
           <button type="button" className="btn-primary" onClick={() => { setAviso(''); setError(''); setAbierto(true) }}>
             <PlusIcon className="h-5 w-5" /> Nueva solicitud
@@ -352,9 +359,19 @@ export default function SolicitudesMateriales({ pestanas, despachos = false }) {
       )}
       {materiales.error && <AlertaFormulario mensaje={materiales.error} />}
       {trabajadores.error && <AlertaFormulario mensaje={trabajadores.error} />}
+      {notificaciones.error && <AlertaFormulario mensaje={notificaciones.error} />}
+      {notificaciones.aviso && <AlertaFormulario tipo="aviso" mensaje={notificaciones.aviso} />}
 
       {(notificaciones.datos ?? []).length > 0 && (
         <section aria-label="Notificaciones" className="card space-y-2 border-sky-200 border-l-4 border-l-sky-500 bg-sky-100 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs font-semibold uppercase tracking-wide text-sky-800">
+              Notificaciones sin leer
+            </p>
+            <button type="button" className="btn-ghost text-xs" onClick={marcarTodasLeidas}>
+              <CheckIcon className="h-4 w-4" aria-hidden="true" /> Marcar todas como leídas
+            </button>
+          </div>
           {notificaciones.datos.map((n) => (
             <div key={n.id} className="flex flex-wrap items-start justify-between gap-3 text-sm">
               <div>

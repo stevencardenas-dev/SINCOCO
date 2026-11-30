@@ -10,3 +10,8 @@ export const marcarLeida = asyncHandler(async (req, res) => {
   if (!(await repo.marcarLeida(req.params.id, req.user.id))) throw new AppError('Notificación no encontrada', 404)
   res.json({ message: 'Notificación marcada como leída' })
 })
+
+export const marcarTodasLeidas = asyncHandler(async (req, res) => {
+  const total = await repo.marcarTodasLeidas(req.user.id)
+  res.json({ message: 'Notificaciones marcadas como leídas', total })
+})

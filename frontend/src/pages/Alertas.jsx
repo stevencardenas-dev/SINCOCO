@@ -1,5 +1,6 @@
 import IconoCargando from '../components/IconoCargando.jsx'
 import { useState } from 'react'
+import Pestanas from '../components/Pestanas.jsx'
 import { TablaFicha } from '../components/Ficha.jsx'
 import BotonActualizar from '../components/BotonActualizar.jsx'
 import AlertaFormulario from '../components/AlertaFormulario.jsx'
@@ -74,13 +75,12 @@ export default function Alertas() {
         title="Alertas"
         subtitle="Stock mínimo, actividades atrasadas y herramientas pendientes de devolución"
       />
-      <div className="flex gap-2">
-        {FILTROS.map((f) => (
-          <button key={f.etiqueta} type="button" className={atendida === f.valor ? 'btn-primary text-xs' : 'btn-ghost text-xs'} onClick={() => setAtendida(f.valor)}>
-            {f.etiqueta}
-          </button>
-        ))}
-      </div>
+      <Pestanas
+        etiqueta="Estado de las alertas"
+        tabs={FILTROS.map((f) => ({ id: f.valor || 'todas', label: f.etiqueta }))}
+        activo={atendida || 'todas'}
+        onCambiar={(id) => setAtendida(id === 'todas' ? '' : id)}
+      />
       {alertas.error && <AlertaFormulario mensaje={alertas.error} />}
       {alertas.aviso && <AlertaFormulario tipo="aviso" mensaje={alertas.aviso} />}
 
@@ -93,6 +93,8 @@ export default function Alertas() {
           <p className="px-5 py-6 text-sm text-slate-500">No hay alertas.</p>
         ) : (
           <TablaFicha
+            paginar
+            clavePagina={atendida}
             filas={alertas.datos}
             compacta
             minWidth="md:min-w-0"

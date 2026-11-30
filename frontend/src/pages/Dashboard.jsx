@@ -161,7 +161,7 @@ export default function Dashboard() {
   const pestanas = [
     veProyectos && { id: 'proyectos', label: 'Proyectos', icono: FolderIcon },
     { id: 'alertas', label: 'Alertas', icono: BellAlertIcon, cuenta: datos?.alertas.total },
-    puede('avance.listar') && { id: 'evidencias', label: 'Evidencias', icono: PhotoIcon },
+    puede('avance.listar') && { id: 'actividades', label: 'Actividades', icono: PhotoIcon },
   ].filter(Boolean)
   const activa = pestanas.some((t) => t.id === tab) ? tab : pestanas[0].id
 
@@ -269,7 +269,7 @@ export default function Dashboard() {
           <section className="card overflow-hidden">
             {activa === 'proyectos' && <TablaProyectos proyectos={datos.proyectos} veCostos={veCostos} />}
             {activa === 'alertas' && <ListaAlertas alertas={datos.alertas} puedeGestionar={puede('alertas.listar')} />}
-            {activa === 'evidencias' && <EvidenciasRecientes />}
+            {activa === 'actividades' && <EvidenciasRecientes />}
           </section>
         </>
       )}

@@ -5,11 +5,7 @@ import {
   CubeIcon,
   PencilSquareIcon,
   PlusIcon,
-  TruckIcon,
 } from '@heroicons/react/24/outline'
-import Pestanas from '../components/Pestanas.jsx'
-import SolicitudesMateriales from './SolicitudesMateriales.jsx'
-import { valorUrl } from '../hooks/useListadoUrl'
 import Modal from '../components/Modal.jsx'
 import ModalFormulario from '../components/ModalFormulario.jsx'
 import { BotonDarDeBaja } from '../components/BotonesBaja.jsx'
@@ -54,24 +50,11 @@ const SIN_FILTROS = { buscar: '', categoria_id: '', almacen_id: '', bajo_minimo:
 
 const cantidad = (n) => new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(Number(n ?? 0))
 
-const TABS = [
-  { id: 'catalogo', label: 'Catálogo', icono: CubeIcon },
-  // HU-36 · HU-26: bodega atiende aquí las solicitudes de materiales.
-  { id: 'despachos', label: 'Despachos', icono: TruckIcon, permiso: 'solicitudes_materiales.resolver' },
-]
-
 export default function Materiales() {
-  const { puede } = useAuth()
-  const [tab, setTab] = useState(() => valorUrl('tab', TABS.map((t) => t.id), 'catalogo'))
-  const tabs = TABS.filter((t) => !t.permiso || puede(t.permiso))
-  // Sin permiso para despachar solo queda el catálogo, sin barra de pestañas.
-  const pestanas = tabs.length > 1 ? <Pestanas tabs={tabs} activo={tab} onCambiar={setTab} /> : null
-
-  if (tab === 'despachos' && tabs.length > 1) return <SolicitudesMateriales pestanas={pestanas} despachos />
-  return <CatalogoMateriales pestanas={pestanas} />
+  return <CatalogoMateriales />
 }
 
-function CatalogoMateriales({ pestanas }) {
+function CatalogoMateriales() {
   const { puede } = useAuth()
   const puedeCrear = puede('materiales.crear')
   const puedeEditar = puede('materiales.editar')
@@ -195,7 +178,6 @@ function CatalogoMateriales({ pestanas }) {
         )}
       </PageHeader>
 
-      {pestanas}
       {error && <AlertaFormulario mensaje={error} />}
       {aviso && <AlertaFormulario tipo="aviso" mensaje={aviso} />}
 
@@ -474,6 +456,8 @@ function CatalogoMateriales({ pestanas }) {
       {materiales !== null && materiales.length > 0 && (
         <div className="card overflow-hidden">
           <TablaFicha
+            paginar
+            clavePagina={`${JSON.stringify(filtros)}|${incluirInactivos}`}
             filas={materiales}
             minWidth="md:min-w-[900px]"
             filaClase={() => 'transition hover:bg-slate-50/70'}

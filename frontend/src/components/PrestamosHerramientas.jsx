@@ -254,6 +254,7 @@ export default function PrestamosHerramientas({ pestanas }) {
           <p className="px-5 py-6 text-sm text-slate-500">Aún no hay préstamos registrados.</p>
         ) : (
           <TablaFicha
+            paginar
             filas={pre.datos}
             compacta
             minWidth="md:min-w-0"
