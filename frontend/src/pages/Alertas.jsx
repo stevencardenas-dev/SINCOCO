@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext.jsx'
 import { alertasApi } from '../services/alertas'
 import { useRecurso } from '../hooks/useRecurso'
 import { fmtFecha } from '../lib/format.js'
+import { BellAlertIcon, CheckCircleIcon, ClockIcon } from '@heroicons/react/24/outline'
 
 /**
  * HU-23 (CU-23): alertas de inventario. Una alerta de stock mínimo nace sola
@@ -17,9 +18,9 @@ import { fmtFecha } from '../lib/format.js'
  * haya una pendiente para el mismo material.
  */
 const FILTROS = [
-  { valor: '0', etiqueta: 'Pendientes' },
-  { valor: '1', etiqueta: 'Atendidas' },
-  { valor: '', etiqueta: 'Todas' },
+  { valor: '0', etiqueta: 'Pendientes', icono: ClockIcon },
+  { valor: '1', etiqueta: 'Atendidas', icono: CheckCircleIcon },
+  { valor: '', etiqueta: 'Todas', icono: BellAlertIcon },
 ]
 
 const CLASE_SEVERIDAD = {
@@ -77,7 +78,7 @@ export default function Alertas() {
       />
       <Pestanas
         etiqueta="Estado de las alertas"
-        tabs={FILTROS.map((f) => ({ id: f.valor || 'todas', label: f.etiqueta }))}
+        tabs={FILTROS.map((f) => ({ id: f.valor || 'todas', label: f.etiqueta, icono: f.icono }))}
         activo={atendida || 'todas'}
         onCambiar={(id) => setAtendida(id === 'todas' ? '' : id)}
       />

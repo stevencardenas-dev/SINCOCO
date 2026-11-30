@@ -49,3 +49,6 @@ deploy/local/
 # Herramientas locales
 .freebuff/
 
+
+# Capturas de pantalla locales (no se versionan)
+docs/capturas/

@@ -2,10 +2,14 @@ import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useState } from 'react'
 import {
   ArrowUturnLeftIcon,
+  BuildingStorefrontIcon,
   CubeIcon,
   PencilSquareIcon,
   PlusIcon,
+  TruckIcon,
 } from '@heroicons/react/24/outline'
+import Pestanas from '../components/Pestanas.jsx'
+import SolicitudesMateriales from './SolicitudesMateriales.jsx'
 import Modal from '../components/Modal.jsx'
 import ModalFormulario from '../components/ModalFormulario.jsx'
 import { BotonDarDeBaja } from '../components/BotonesBaja.jsx'
@@ -50,11 +54,167 @@ const SIN_FILTROS = { buscar: '', categoria_id: '', almacen_id: '', bajo_minimo:
 
 const cantidad = (n) => new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(Number(n ?? 0))
 
+const TABS = [
+  { id: 'catalogo', label: 'Catálogo', icono: CubeIcon },
+  { id: 'almacenes', label: 'Almacenes', icono: BuildingStorefrontIcon },
+  // HU-36 · HU-26: bodega y administrador atienden aquí las solicitudes de materiales.
+  { id: 'despachos', label: 'Despachos', icono: TruckIcon, permiso: 'solicitudes_materiales.resolver' },
+]
+
 export default function Materiales() {
-  return <CatalogoMateriales />
+  const { puede } = useAuth()
+  const [tab, setTab] = useState('catalogo')
+  const tabs = TABS.filter((t) => !t.permiso || puede(t.permiso))
+  const activa = tabs.some((t) => t.id === tab) ? tab : tabs[0].id
+  const pestanas = tabs.length > 1 ? <Pestanas tabs={tabs} activo={activa} onCambiar={setTab} /> : null
+
+  if (activa === 'despachos') return <SolicitudesMateriales pestanas={pestanas} despachos />
+  return activa === 'almacenes' ? <InventarioPorAlmacen pestanas={pestanas} /> : <CatalogoMateriales pestanas={pestanas} />
 }
 
-function CatalogoMateriales() {
+/**
+ * Existencias por almacén: el catálogo dice cuánto hay en total; aquí se ve
+ * cuánto hay en un almacén concreto. El backend ya devuelve solo los materiales
+ * con saldo allí y su cantidad en `existencia_almacen`.
+ */
+function InventarioPorAlmacen({ pestanas }) {
+  const [almacenes, setAlmacenes] = useState([])
+  const [almacenId, setAlmacenId] = useState('')
+  const [errorAlmacenes, setErrorAlmacenes] = useState('')
+
+  useEffect(() => {
+    materialesApi
+      .almacenes()
+      .then((lista) => {
+        setAlmacenes(lista)
+        // Arranca en el central (o en el primero) para no abrir la pestaña vacía.
+        const inicial = lista.find((a) => Number(a.es_central) === 1) ?? lista[0]
+        setAlmacenId(String(inicial?.id ?? ''))
+      })
+      .catch(() => setErrorAlmacenes('No se pudieron cargar los almacenes. Recargue la página.'))
+  }, [])
+
+  const {
+    datos: materiales,
+    error,
+    recargar,
+  } = useRecurso(
+    () => (almacenId ? materialesApi.listar({ almacen_id: almacenId }) : Promise.resolve([])),
+    [almacenId],
+    { mensaje: 'No se pudo cargar el inventario del almacén.', reiniciar: true },
+  )
+
+  const almacen = almacenes.find((a) => String(a.id) === String(almacenId))
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        accion={<BotonActualizar onClick={recargar} />}
+        title="Materiales"
+        subtitle="Inventario por almacén: qué materiales hay en cada bodega y en qué cantidad"
+      />
+
+      {pestanas}
+
+      {(errorAlmacenes || error) && <AlertaFormulario mensaje={errorAlmacenes || error} />}
+
+      <div className="card p-5">
+        <div className="max-w-md">
+          <label htmlFor="inv-almacen" className="label">
+            Almacén
+          </label>
+          <SelectBuscable
+            id="inv-almacen"
+            className="input"
+            value={almacenId}
+            onChange={(e) => setAlmacenId(e.target.value)}
+          >
+            {almacenes.length === 0 && <option value="">Sin almacenes activos</option>}
+            {almacenes.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.nombre}
+              </option>
+            ))}
+          </SelectBuscable>
+        </div>
+        {almacen && (
+          <p className="mt-3 text-xs text-slate-500">
+            {almacen.codigo}
+            {almacen.ubicacion ? ` · ${almacen.ubicacion}` : ''}
+            {Number(almacen.es_central) === 1 ? ' · Almacén central' : ''}
+          </p>
+        )}
+        {materiales !== null && (
+          <p className="mt-1 text-xs text-slate-500">
+            {materiales.length} {materiales.length === 1 ? 'material' : 'materiales'} con existencia en este
+            almacén
+          </p>
+        )}
+      </div>
+
+      {materiales === null && !error && (
+        <div className="card flex items-center gap-3 px-6 py-12 text-sm text-slate-500">
+          <IconoCargando /> Cargando inventario…
+        </div>
+      )}
+
+      {materiales !== null && materiales.length === 0 && !error && (
+        <div className="card flex flex-col items-center gap-2 px-6 py-16 text-center">
+          <CubeIcon className="h-10 w-10 text-slate-300" />
+          <p className="text-sm font-semibold text-slate-700">Este almacén no tiene materiales con existencia</p>
+          <p className="text-xs text-slate-500">Registre una entrada de inventario o elija otro almacén.</p>
+        </div>
+      )}
+
+      {materiales !== null && materiales.length > 0 && (
+        <div className="card overflow-hidden">
+          <TablaFicha
+            paginar
+            clavePagina={almacenId}
+            filas={materiales}
+            minWidth="md:min-w-[820px]"
+            filaClase={() => 'transition hover:bg-slate-50/70'}
+            ficha={{ titulo: (m) => m.descripcion, subtitulo: (m) => m.codigo }}
+            columnas={[
+              { titulo: 'Código', tdClase: 'font-medium tabular-nums text-slate-800', celda: (m) => m.codigo },
+              {
+                titulo: 'Material',
+                movil: true,
+                tdClase: 'text-slate-700',
+                celda: (m) => (
+                  <>
+                    {m.descripcion}
+                    <span className="block text-xs tabular-nums text-slate-400 md:hidden">{m.codigo}</span>
+                  </>
+                ),
+              },
+              { titulo: 'Categoría', tdClase: 'text-slate-600', celda: (m) => m.categoria },
+              {
+                titulo: 'En este almacén',
+                movil: true,
+                tdClase: 'tabular-nums font-semibold text-slate-800',
+                celda: (m) => `${cantidad(m.existencia_almacen)} ${m.unidad_medida}`,
+              },
+              {
+                titulo: 'En todas las bodegas',
+                tdClase: 'tabular-nums text-slate-600',
+                celda: (m) => `${cantidad(m.existencia_total)} ${m.unidad_medida}`,
+              },
+              {
+                titulo: 'Nivel mínimo',
+                tdClase: 'tabular-nums text-slate-600',
+                celda: (m) => `${cantidad(m.nivel_minimo)} ${m.unidad_medida}`,
+              },
+              { titulo: 'Costo ref.', tdClase: 'tabular-nums text-slate-600', celda: (m) => fmtCOP(m.costo_referencia) },
+            ]}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CatalogoMateriales({ pestanas }) {
   const { puede } = useAuth()
   const puedeCrear = puede('materiales.crear')
   const puedeEditar = puede('materiales.editar')
@@ -177,6 +337,8 @@ function CatalogoMateriales() {
           </button>
         )}
       </PageHeader>
+
+      {pestanas}
 
       {error && <AlertaFormulario mensaje={error} />}
       {aviso && <AlertaFormulario tipo="aviso" mensaje={aviso} />}

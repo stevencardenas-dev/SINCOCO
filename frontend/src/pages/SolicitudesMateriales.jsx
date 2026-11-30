@@ -26,10 +26,12 @@ import { fmtFecha } from '../lib/format.js'
 import SelectBuscable from '../components/SelectBuscable.jsx'
 
 /**
- * Solicitudes de materiales (HU-08 · HU-36 · HU-26), una sola pantalla en
- * Solicitudes → Materiales: el maestro de obra (y el administrador) piden
- * materiales para una actividad y siguen su estado; bodega y el administrador
- * aprueban, rechazan, despachan y cancelan saldos.
+ * Solicitudes de materiales (HU-08 · HU-36 · HU-26), en dos entradas con la
+ * misma pantalla:
+ *  - Solicitudes → Materiales: el maestro de obra (y el administrador) piden
+ *    materiales para una actividad y siguen su estado.
+ *  - Materiales → Despachos (`despachos`): bodega y el administrador aprueban,
+ *    rechazan, despachan y cancelan saldos.
  * Estados: pendiente, aprobada, despachada (parcial/total), rechazada y cancelada.
  */
 const ESTADOS = {
@@ -51,10 +53,10 @@ const sugeridoDespacho = (d) => pendienteDespacho(d) || Math.max(0, Number(d.por
 const FILTROS_VACIOS = { buscar: '', estado: '', proyecto: '', desde: '' }
 const VACIO = { proyecto_id: '', actividad_id: '', fecha_requerida: '', observaciones: '' }
 
-export default function SolicitudesMateriales({ pestanas }) {
+export default function SolicitudesMateriales({ pestanas, despachos = false }) {
   const { puede } = useAuth()
-  // Pedir y atender conviven en la misma tabla, cada uno con su permiso.
-  const puedeCrear = puede('solicitudes_materiales.crear')
+  // En Despachos no se piden materiales: solo se atienden.
+  const puedeCrear = !despachos && puede('solicitudes_materiales.crear')
   const puedeResolver = puede('solicitudes_materiales.resolver')
   const [form, setForm] = useState(VACIO)
   const [lineas, setLineas] = useState([{ ...LINEA }])
@@ -341,7 +343,7 @@ export default function SolicitudesMateriales({ pestanas }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader accion={<BotonActualizar onClick={solicitudes.recargar} />} title="Solicitudes de materiales" subtitle="Pida materiales al inventario para una actividad y siga su aprobación y despacho">
+      <PageHeader accion={<BotonActualizar onClick={solicitudes.recargar} />} title={despachos ? 'Despachos de materiales' : 'Solicitud de materiales'} subtitle={despachos ? 'Apruebe las solicitudes, despache y cierre los saldos pendientes' : 'Pida materiales al inventario para una actividad y siga su aprobación y despacho'}>
         {puedeCrear && (
           <button type="button" className="btn-primary" onClick={() => { setAviso(''); setError(''); setAbierto(true) }}>
             <PlusIcon className="h-5 w-5" /> Nueva solicitud
