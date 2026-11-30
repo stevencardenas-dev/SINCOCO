@@ -160,7 +160,7 @@ export default function ActasRecepcion({ pestanas }) {
       {actas.aviso && <AlertaFormulario tipo="aviso" mensaje={actas.aviso} />}
 
       <p className="text-xs text-slate-500">
-        El acta nace al despachar una solicitud aprobada (Solicitudes → Materiales). Firmarla deja la
+        El acta nace al despachar una solicitud aprobada (Materiales → Despachos). Firmarla deja la
         constancia con su usuario, fecha y hora; después no admite cambios.
       </p>
 

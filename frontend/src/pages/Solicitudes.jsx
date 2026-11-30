@@ -9,9 +9,8 @@ import { CubeIcon, WrenchScrewdriverIcon } from '@heroicons/react/24/outline'
  * Solicitudes al inventario, en pestañas como Gestión Administrativa:
  * Herramientas (HU-30) y Materiales (HU-08 · HU-36 · HU-26).
  *
- * Materiales reúne pedir y atender: el maestro de obra solicita y sigue su
- * estado; bodega aprueba, rechaza, despacha y cierra saldos en la misma tabla.
- * Antes bodega tenía además Materiales → Despachos, que era esta misma pantalla.
+ * En Materiales el maestro de obra solicita y sigue su estado; el despacho se
+ * hace en Materiales → Despachos.
  */
 const ICONOS_TAB = { herramientas: WrenchScrewdriverIcon, materiales: CubeIcon }
 
