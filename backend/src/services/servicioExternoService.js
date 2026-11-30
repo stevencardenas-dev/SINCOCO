@@ -7,6 +7,7 @@ import { registrar as bitacora } from '../db/bitacora.js'
 import { aFechaDia, hoyEnColombia } from '../utils/fechas.js'
 import { AppError } from '../utils/AppError.js'
 import { verificarProyectoOperable } from './proyectoEstadoService.js'
+import { datosEditables } from '../dtos/servicioExterno/RegistrarServicioExternoDto.js'
 
 /**
  * HU-28: servicios externos contratados. Cada servicio queda ligado a un
@@ -177,6 +178,46 @@ export async function registrarServicio(dto, ctx = {}) {
   return { ...(await servicioExternoRepository.findById(id)), notificados }
 }
 
+function exigirNoCancelado(servicio) {
+  if (servicio.estado === 'CANCELADO') throw new AppError('El servicio está cancelado', 409, 'estado')
+}
+
+/** Solo un servicio programado o en ejecución se puede editar o cancelar. */
+function exigirVigente(servicio, accion) {
+  if (!['PROGRAMADO', 'EN_EJECUCION'].includes(servicio.estado)) {
+    throw new AppError(`El servicio está ${servicio.estado.toLowerCase()} y no se puede ${accion}`, 409, 'estado')
+  }
+}
+
+/** Reevalúa un monto nuevo contra el presupuesto disponible de la actividad. */
+async function evaluarNuevoValor(servicio, valor) {
+  if (!servicio.actividad_id) {
+    throw new AppError('El servicio no tiene actividad asociada para revalidar el presupuesto', 409, 'actividad_id')
+  }
+  const actividad = await actividadRepository.findById(servicio.actividad_id)
+  const comprometido = await servicioExternoRepository.totalContratadoActividad(actividad.id, servicio.id)
+  const { disponible, exceso } = evaluarPresupuesto(actividad.presupuesto, comprometido, valor)
+  return { actividad, disponible, exceso, autorizacion: exceso > 0 ? 'PENDIENTE' : 'NO_REQUIERE' }
+}
+
+/** Guarda el monto reevaluado y, si excede, avisa de nuevo al gerente. */
+async function aplicarNuevoValor(servicio, nombre, valor, { actividad, disponible, exceso, autorizacion }) {
+  await servicioExternoRepository.actualizarValor(servicio.id, { valorContratado: valor, autorizacion, exceso })
+  if (exceso > 0) {
+    await notificarSobrecosto({
+      servicioId: servicio.id,
+      nombre,
+      proveedor: servicio.proveedor_nombre,
+      proyecto: `${servicio.proyecto_codigo} ${servicio.proyecto_nombre}`,
+      actividad: servicio.actividad_nombre,
+      presupuesto: actividad.presupuesto,
+      disponible,
+      valor,
+      exceso,
+    })
+  }
+}
+
 async function servicioDeId(id) {
   const servicio = await servicioExternoRepository.findById(id)
   if (!servicio) throw new AppError('El servicio externo no existe', 404)
@@ -191,6 +232,11 @@ export async function finalizarServicio(id, body = {}, ctx = {}) {
   }
   if (!['NO_REQUIERE', 'AUTORIZADA'].includes(servicio.autorizacion_estado)) {
     throw new AppError('El servicio aún no está autorizado; no se puede finalizar', 409, 'autorizacion_estado')
+  }
+  // Solo se finaliza trabajo de una obra en marcha (registrar en planificación sí se permite).
+  const proyecto = await proyectoRepository.findById(servicio.proyecto_id)
+  if (proyecto?.estado !== 'EN_EJECUCION') {
+    throw new AppError('Solo se finaliza un servicio cuando el proyecto está en ejecución', 409, 'proyecto_id')
   }
   const fecha = String(body.fecha_fin_real ?? '').trim()
   const valida = /^\d{4}-\d{2}-\d{2}$/.test(fecha) && !Number.isNaN(Date.parse(fecha)) &&
@@ -258,6 +304,7 @@ export async function autorizarServicio(id, body = {}, ctx = {}) {
 /** Criterio 3 (alternativo 1): rechazo con observación obligatoria para reajustar. */
 export async function rechazarServicio(id, body = {}, ctx = {}) {
   const servicio = await servicioDeId(id)
+  exigirNoCancelado(servicio)
   if (servicio.autorizacion_estado !== 'PENDIENTE') {
     throw new AppError(
       `El servicio no está pendiente de autorización (estado: ${servicio.autorizacion_estado})`,
@@ -307,6 +354,7 @@ export async function reajustarValor(id, body = {}, ctx = {}) {
       'autorizacion_estado',
     )
   }
+  exigirNoCancelado(servicio)
   // HU-38: un valor que quepa en el presupuesto quedaría contratado: mismo bloqueo que autorizar.
   await verificarProyectoOperable(servicio.proyecto_id)
 
@@ -317,34 +365,9 @@ export async function reajustarValor(id, body = {}, ctx = {}) {
   if (Number(valor.toFixed(2)) !== valor) {
     throw new AppError('El valor contratado admite máximo 2 decimales', 400, 'valor_contratado')
   }
-  if (!servicio.actividad_id) {
-    throw new AppError('El servicio no tiene actividad asociada para revalidar el presupuesto', 409, 'actividad_id')
-  }
-
-  const actividad = await actividadRepository.findById(servicio.actividad_id)
-  const comprometido = await servicioExternoRepository.totalContratadoActividad(actividad.id, servicio.id)
-  const { disponible, exceso } = evaluarPresupuesto(actividad.presupuesto, comprometido, valor)
-  const autorizacion = exceso > 0 ? 'PENDIENTE' : 'NO_REQUIERE'
-
-  await servicioExternoRepository.actualizarValor(servicio.id, {
-    valorContratado: valor,
-    autorizacion,
-    exceso,
-  })
-
-  if (exceso > 0) {
-    await notificarSobrecosto({
-      servicioId: servicio.id,
-      nombre: servicio.nombre_servicio,
-      proveedor: servicio.proveedor_nombre,
-      proyecto: `${servicio.proyecto_codigo} ${servicio.proyecto_nombre}`,
-      actividad: servicio.actividad_nombre,
-      presupuesto: actividad.presupuesto,
-      disponible,
-      valor,
-      exceso,
-    })
-  }
+  const evaluacion = await evaluarNuevoValor(servicio, valor)
+  const { exceso, autorizacion } = evaluacion
+  await aplicarNuevoValor(servicio, servicio.nombre_servicio, valor, evaluacion)
 
   await bitacora({
     usuarioId: ctx.usuarioId,
@@ -360,5 +383,60 @@ export async function reajustarValor(id, body = {}, ctx = {}) {
     ip: ctx.ip,
   })
 
+  return servicioDeId(id)
+}
+
+/**
+ * Edita un servicio sin finalizar. Si cambia el valor se reevalúa contra el
+ * presupuesto (HU-32) y, si excede, vuelve a quedar pendiente de autorización.
+ */
+export async function editarServicio(id, body = {}, ctx = {}) {
+  const servicio = await servicioDeId(id)
+  exigirVigente(servicio, 'editar')
+  await verificarProyectoOperable(servicio.proyecto_id) // HU-38
+  const datos = datosEditables(body)
+
+  const cambiaValor = aCentavos(datos.valor_contratado) !== aCentavos(servicio.valor_contratado)
+  const evaluacion = cambiaValor ? await evaluarNuevoValor(servicio, datos.valor_contratado) : null
+
+  if (!(await servicioExternoRepository.editar(servicio.id, datos))) {
+    throw new AppError('El servicio ya fue modificado por otro usuario', 409, 'estado')
+  }
+  if (evaluacion) await aplicarNuevoValor(servicio, datos.nombre_servicio, datos.valor_contratado, evaluacion)
+
+  const anterior = Object.fromEntries(Object.keys(datos).map((k) => [
+    k, k.startsWith('fecha_') ? aFechaDia(servicio[k]) : servicio[k],
+  ]))
+  await bitacora({
+    usuarioId: ctx.usuarioId,
+    accion: 'EDITAR_SERVICIO',
+    tabla: 'servicios_externos',
+    registroId: Number(servicio.id),
+    detalles: { anterior, nuevo: datos, ...(evaluacion && { autorizacion_estado: evaluacion.autorizacion }) },
+    ip: ctx.ip,
+  })
+  return servicioDeId(id)
+}
+
+/** Cancela un servicio sin finalizar; no se borra y el motivo queda en la bitácora. */
+export async function cancelarServicio(id, body = {}, ctx = {}) {
+  const servicio = await servicioDeId(id)
+  exigirVigente(servicio, 'cancelar')
+  await verificarProyectoOperable(servicio.proyecto_id) // HU-38
+  const motivo = String(body.motivo ?? '').trim()
+  if (!motivo) throw new AppError('Indique el motivo de la cancelación', 400, 'motivo')
+  if (motivo.length > 500) throw new AppError('El motivo admite máximo 500 caracteres', 400, 'motivo')
+
+  if (!(await servicioExternoRepository.cancelar(servicio.id))) {
+    throw new AppError('El servicio ya fue modificado por otro usuario', 409, 'estado')
+  }
+  await bitacora({
+    usuarioId: ctx.usuarioId,
+    accion: 'CANCELAR_SERVICIO',
+    tabla: 'servicios_externos',
+    registroId: Number(servicio.id),
+    detalles: { estado_anterior: servicio.estado, valor_contratado: servicio.valor_contratado, motivo },
+    ip: ctx.ip,
+  })
   return servicioDeId(id)
 }

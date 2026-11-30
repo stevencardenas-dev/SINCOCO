@@ -11,8 +11,8 @@ const SELECT_BASE = `
          s.autorizado_en, s.observacion_autorizacion,
          ua.username AS autorizado_por,
          pv.razon_social AS proveedor_nombre,
-         p.codigo AS proyecto_codigo, p.nombre AS proyecto_nombre,
-         a.nombre AS actividad_nombre
+         p.codigo AS proyecto_codigo, p.nombre AS proyecto_nombre, p.estado AS proyecto_estado,
+         a.nombre AS actividad_nombre, a.presupuesto AS actividad_presupuesto
   FROM servicios_externos s
   JOIN proveedores pv ON pv.id = s.proveedor_id
   JOIN proyectos p ON p.id = s.proyecto_id
@@ -98,6 +98,27 @@ export async function finalizar(id, fecha) {
     `UPDATE servicios_externos SET estado = 'FINALIZADO', fecha_fin_real = ?
       WHERE id = ? AND estado IN ('PROGRAMADO', 'EN_EJECUCION')`,
     [fecha, id],
+  )
+  return r.affectedRows > 0
+}
+
+/** Edita los datos de un servicio que sigue sin finalizar ni cancelar. */
+export async function editar(id, d) {
+  const [r] = await pool.query(
+    `UPDATE servicios_externos
+        SET nombre_servicio = ?, responsable_externo = ?, descripcion = ?, fecha_inicio = ?, fecha_fin = ?
+      WHERE id = ? AND estado IN ('PROGRAMADO', 'EN_EJECUCION')`,
+    [d.nombre_servicio, d.responsable_externo, d.descripcion, d.fecha_inicio, d.fecha_fin, id],
+  )
+  return r.affectedRows > 0
+}
+
+/** Cancela el servicio: deja de comprometer presupuesto y de sumar a los costos. */
+export async function cancelar(id) {
+  const [r] = await pool.query(
+    `UPDATE servicios_externos SET estado = 'CANCELADO'
+      WHERE id = ? AND estado IN ('PROGRAMADO', 'EN_EJECUCION')`,
+    [id],
   )
   return r.affectedRows > 0
 }
