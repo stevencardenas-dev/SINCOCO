@@ -152,11 +152,12 @@ assert estado == 409, f'un rol con usuarios no debe eliminarse: {estado} {r}'
 print('eliminar rol con usuarios ->', estado, r['error'][:48])
 sql("DELETE FROM usuarios WHERE username='TEST-HU-ROLG'")
 
-# Sin usuarios asignados, sí se elimina (y no deja permisos huérfanos).
+# Sin usuarios asignados, sí se elimina: baja lógica (HU-18), no borrado físico.
 estado, r = http('DELETE', f'/api/roles/{rol_id}', token=TOKENS['admin'])
 assert estado == 200 and r['eliminado'], f'eliminar rol libre: {estado} {r}'
-assert scalar(f'SELECT COUNT(*) FROM roles WHERE id={rol_id}') == '0', 'el rol no se eliminó'
-assert scalar(f'SELECT COUNT(*) FROM roles_permisos WHERE rol_id={rol_id}') == '0', 'quedaron permisos huérfanos'
+assert scalar(f'SELECT activo FROM roles WHERE id={rol_id}') == '0', 'el rol no se dio de baja'
+_, datos = http('GET', RUTA, token=TOKENS['admin'])
+assert not [x for x in datos['roles'] if x['id'] == rol_id], 'un rol dado de baja no se lista'
 print('eliminar rol libre ->', estado)
 sql(f"DELETE FROM trabajadores WHERE numero_documento LIKE '{PREFIJO}-CC-ROLES%'")
 
