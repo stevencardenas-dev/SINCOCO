@@ -73,6 +73,18 @@ export default function EntradasInventario({ pestanas }) {
       })))
   }
 
+  // Con orden de compra solo se recibe lo pedido y hasta lo pendiente (el backend valida lo mismo).
+  const ordenElegida = (ordenes.datos ?? []).find((o) => String(o.id) === form.orden_compra_id)
+  const pendienteDe = (d) => Math.round((Number(d.cantidad_pedida) - Number(d.cantidad_recibida)) * 100) / 100
+  const porRecibir = ordenElegida?.detalles.filter((d) => pendienteDe(d) > 0)
+  const lineaOrden = (materialId) => porRecibir?.find((d) => String(d.material_id) === String(materialId))
+  // En cada línea se ofrecen los materiales de la orden que no estén ya en otra línea.
+  const materialesPara = (linea) => (porRecibir
+    ? porRecibir
+      .filter((d) => String(d.material_id) === linea.material_id || !lineas.some((x) => x.material_id === String(d.material_id)))
+      .map((d) => [d.material_id, `${d.material_codigo} · ${d.material}`])
+    : (materiales.datos ?? []).map((m) => [m.id, `${m.codigo} · ${m.descripcion}`]))
+
   const enviar = async (e) => {
     e.preventDefault()
     setGuardando(true)
@@ -96,8 +108,8 @@ export default function EntradasInventario({ pestanas }) {
     }
   }
 
-  const selectDe = (id, valor, onChange, opciones, vacio = 'Seleccione…') => (
-    <SelectBuscable id={id} className="input" value={valor} onChange={onChange}>
+  const selectDe = (id, valor, onChange, opciones, vacio = 'Seleccione…', disabled = false) => (
+    <SelectBuscable id={id} className="input" value={valor} onChange={onChange} disabled={disabled}>
       <option value="">{vacio}</option>
       {opciones.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
     </SelectBuscable>
@@ -149,23 +161,31 @@ export default function EntradasInventario({ pestanas }) {
           </div>
           <div>
             <label htmlFor="ei-proveedor" className="label">Proveedor</label>
-            {selectDe('ei-proveedor', form.proveedor_id, cambiar('proveedor_id'), (proveedores.datos ?? []).map((p) => [p.id, `${p.razon_social} — ${desempeno(p)}`]))}
+            {selectDe('ei-proveedor', form.proveedor_id, cambiar('proveedor_id'), (proveedores.datos ?? []).map((p) => [p.id, `${p.razon_social} — ${desempeno(p)}`]), 'Seleccione…', Boolean(form.orden_compra_id))}
+            {form.orden_compra_id && <p className="mt-1 text-xs text-slate-500">Lo define la orden de compra.</p>}
           </div>
 
           <div className="space-y-3 sm:col-span-2">
             <p className="label">Materiales</p>
             {lineas.map((l, i) => (
               <div key={i} className="grid items-end gap-3 sm:grid-cols-[2fr_1fr_1fr_auto]">
-                {selectDe(`ei-mat-${i}`, l.material_id, cambiarLinea(i, 'material_id'),
-                  (materiales.datos ?? []).map((m) => [m.id, `${m.codigo} · ${m.descripcion}`]))}
-                <input aria-label="Cantidad" type="number" min="0.01" step="0.01" placeholder="Cantidad" className="input" value={l.cantidad} onChange={cambiarLinea(i, 'cantidad')} required />
+                {selectDe(`ei-mat-${i}`, l.material_id, cambiarLinea(i, 'material_id'), materialesPara(l))}
+                <input aria-label="Cantidad" type="number" min="0.01" step="0.01" placeholder="Cantidad" className="input" value={l.cantidad} onChange={cambiarLinea(i, 'cantidad')} required
+                  max={lineaOrden(l.material_id) ? pendienteDe(lineaOrden(l.material_id)) : undefined} />
                 <input aria-label="Costo unitario" type="number" min="0.01" step="0.01" placeholder="Costo unitario" className="input" value={l.costo_unitario} onChange={cambiarLinea(i, 'costo_unitario')} required />
                 <BotonQuitar etiqueta="Quitar línea" disabled={lineas.length === 1} onClick={() => setLineas(lineas.filter((_, j) => j !== i))} />
+                {lineaOrden(l.material_id) && (
+                  <p className="-mt-1 text-xs text-slate-500 sm:col-span-4">
+                    Pendiente en la orden: {pendienteDe(lineaOrden(l.material_id))}
+                  </p>
+                )}
               </div>
             ))}
-            <button type="button" className="btn-ghost text-xs" onClick={() => setLineas([...lineas, { ...LINEA }])}>
-              <PlusIcon className="h-4 w-4" /> Agregar material
-            </button>
+            {(!porRecibir || lineas.length < porRecibir.length) && (
+              <button type="button" className="btn-ghost text-xs" onClick={() => setLineas([...lineas, { ...LINEA }])}>
+                <PlusIcon className="h-4 w-4" /> Agregar material
+              </button>
+            )}
           </div>
 
           <div className="sm:col-span-2">

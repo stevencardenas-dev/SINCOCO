@@ -81,14 +81,15 @@ const motivoObligatorio = (motivo, campo = 'motivo') => {
 
 const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`
 
-/** Finalizar exige que no queden préstamos vigentes ni solicitudes pendientes. */
+/** Finalizar exige que no queden préstamos, solicitudes ni servicios externos sin cerrar. */
 async function exigirSinPendientes(proyectoId, db) {
   const prestamos = await repo.prestamosVigentes(proyectoId, db)
-  const { materiales, herramientas } = await repo.solicitudesPendientes(proyectoId, db)
+  const { materiales, herramientas, servicios } = await repo.solicitudesPendientes(proyectoId, db)
   const partes = []
   if (prestamos > 0) partes.push(contar(prestamos, 'préstamo vigente', 'préstamos vigentes'))
   if (materiales > 0) partes.push(contar(materiales, 'solicitud de materiales', 'solicitudes de materiales'))
   if (herramientas > 0) partes.push(contar(herramientas, 'solicitud de herramientas', 'solicitudes de herramientas'))
+  if (servicios > 0) partes.push(contar(servicios, 'servicio externo', 'servicios externos'))
   if (partes.length === 0) return
   throw new AppError(
     `No se puede finalizar: hay ${new Intl.ListFormat('es').format(partes)} sin cerrar`,

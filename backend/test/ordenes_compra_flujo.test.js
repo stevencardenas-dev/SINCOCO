@@ -55,6 +55,8 @@ describe('órdenes de compra', () => {
   })
   test('devolver una orden pendiente la regresa a BORRADOR', async () => {
     await crearOrden(cuerpo({ enviar_aprobacion: true }), ctx)
-    assert.equal((await cambiarEstadoOrden(1, 'rechazar', ctx)).estado, 'BORRADOR')
+    assert.equal(await codigo(cambiarEstadoOrden(1, 'rechazar', ctx)), 400)
+    assert.equal((await cambiarEstadoOrden(1, 'rechazar', ctx, { motivo: 'Revisar precios' })).estado, 'BORRADOR')
+    assert.equal(st.bitacora.at(-1).detalles.motivo, 'Revisar precios')
   })
 })

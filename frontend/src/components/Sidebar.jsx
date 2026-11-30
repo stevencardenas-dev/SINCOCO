@@ -13,6 +13,7 @@ import {
   KeyIcon,
   RectangleStackIcon,
   ShieldCheckIcon,
+  ShoppingCartIcon,
   TruckIcon,
   UserCircleIcon,
   UsersIcon,
@@ -52,6 +53,7 @@ const NAV = [
       { to: '/materiales', label: 'Materiales', icon: CubeIcon, permiso: ['materiales.listar'] },
       { to: '/herramientas', label: 'Herramientas', icon: WrenchScrewdriverIcon, permiso: ['herramientas.listar'] },
       { to: '/solicitudes', label: 'Solicitudes', icon: ClipboardDocumentListIcon, permiso: ['solicitudes_herramientas.listar', 'solicitudes_materiales.listar'] },
+      { to: '/compras', label: 'Compras', icon: ShoppingCartIcon, permiso: ['ordenes_compra.listar'] },
       { to: '/movimientos', label: 'Movimientos', icon: ArrowsRightLeftIcon, permiso: ['entradas_inventario.listar', 'salidas_materiales.listar', 'devoluciones_materiales.listar', 'traslados_materiales.listar', 'actas_recepcion.listar'] },
       { to: '/alertas', label: 'Alertas', icon: BellAlertIcon, permiso: ['alertas.listar'] },
     ],
@@ -59,7 +61,7 @@ const NAV = [
   {
     group: 'Gestión',
     items: [
-      { to: '/proveedores', label: 'Proveedores', icon: TruckIcon, permiso: ['proveedores.listar', 'servicios_externos.listar', 'ordenes_compra.listar'] },
+      { to: '/proveedores', label: 'Proveedores', icon: TruckIcon, permiso: ['proveedores.listar', 'servicios_externos.listar'] },
       { to: '/incidencias', label: 'Incidencias', icon: ExclamationTriangleIcon, permiso: ['incidencias.listar'] },
       { to: '/costos', label: 'Costos', icon: CurrencyDollarIcon, permiso: ['costos.listar'] },
     ],

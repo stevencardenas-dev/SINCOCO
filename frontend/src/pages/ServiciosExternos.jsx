@@ -1,6 +1,6 @@
 import IconoCargando from '../components/IconoCargando.jsx'
 import { useEffect, useState } from 'react'
-import { CheckIcon, PlusIcon, TruckIcon, XMarkIcon } from '@heroicons/react/24/outline'
+import { NoSymbolIcon, PencilSquareIcon, CheckIcon, PlusIcon, TruckIcon, XMarkIcon } from '@heroicons/react/24/outline'
 import Modal from '../components/Modal.jsx'
 import ModalFormulario from '../components/ModalFormulario.jsx'
 import { TablaFicha } from '../components/Ficha.jsx'
@@ -97,6 +97,9 @@ export default function ServiciosExternos({ pestanas }) {
   // HU-41: finalización del servicio con su fecha real.
   const [finalizacion, setFinalizacion] = useState(null)
   const [fechaReal, setFechaReal] = useState('')
+  // Edición y cancelación de un servicio sin finalizar.
+  const [edicion, setEdicion] = useState(null) // { servicio, datos }
+  const [cancelacion, setCancelacion] = useState(null) // { servicio, motivo }
 
   const { datos: servicios, error, aviso, setAviso, recargar, ejecutar } = useRecurso(
     () => serviciosExternosApi.listar({ proyecto_id: filtroProyecto }),
@@ -203,12 +206,53 @@ export default function ServiciosExternos({ pestanas }) {
     if (ok) setFinalizacion(null)
   }
 
+  const abrirEdicion = (servicio) => {
+    setAviso('')
+    setEdicion({
+      servicio,
+      datos: {
+        nombre_servicio: servicio.nombre_servicio,
+        responsable_externo: servicio.responsable_externo ?? '',
+        descripcion: servicio.descripcion ?? '',
+        fecha_inicio: String(servicio.fecha_inicio ?? '').slice(0, 10),
+        fecha_fin: String(servicio.fecha_fin ?? '').slice(0, 10),
+        valor_contratado: String(Number(servicio.valor_contratado)),
+      },
+    })
+  }
+  const editarCampo = (nombre, valor) => setEdicion((e) => ({ ...e, datos: { ...e.datos, [nombre]: valor } }))
+  const guardarEdicion = async (e) => {
+    e.preventDefault()
+    const ok = await ejecutar(
+      () => serviciosExternosApi.editar(edicion.servicio.id, {
+        ...edicion.datos,
+        valor_contratado: Number(edicion.datos.valor_contratado || 0),
+      }),
+      {
+        exito: (res) =>
+          res.servicio.autorizacion_estado === 'PENDIENTE'
+            ? 'Servicio actualizado: excede el presupuesto y queda pendiente de autorización.'
+            : 'Servicio actualizado.',
+        error: 'No se pudo editar el servicio.',
+      },
+    )
+    if (ok) setEdicion(null)
+  }
+  const guardarCancelacion = async (e) => {
+    e.preventDefault()
+    const ok = await ejecutar(
+      () => serviciosExternosApi.cancelar(cancelacion.servicio.id, { motivo: cancelacion.motivo }),
+      { exito: 'Servicio cancelado: ya no suma a los costos del proyecto.', error: 'No se pudo cancelar el servicio.' },
+    )
+    if (ok) setCancelacion(null)
+  }
+
   const valorNumero = Number(soloDigitos(form.valor_contratado) || 0)
   const actividadElegida = actividades.find((a) => String(a.id) === String(form.actividad_id))
   const totalVigente = (servicios ?? [])
     .filter((s) => s.estado !== 'CANCELADO' && ['NO_REQUIERE', 'AUTORIZADA'].includes(s.autorizacion_estado))
     .reduce((suma, s) => suma + s.valor_contratado, 0)
-  const pendientes = (servicios ?? []).filter((s) => s.autorizacion_estado === 'PENDIENTE').length
+  const pendientes = (servicios ?? []).filter((s) => s.estado !== 'CANCELADO' && s.autorizacion_estado === 'PENDIENTE').length
 
   return (
     <div className="space-y-6">
@@ -578,10 +622,13 @@ export default function ServiciosExternos({ pestanas }) {
                 titulo: 'Autorización',
                 movil: true,
                 celda: (s) => {
-                  const a = AUTORIZACION[s.autorizacion_estado] ?? {
-                    label: s.autorizacion_estado,
-                    cls: 'bg-slate-100 text-slate-600 ring-slate-200',
-                  }
+                  // Sin presupuesto en la actividad no hubo comparación: no se afirma que esté dentro.
+                  const a = s.autorizacion_estado === 'NO_REQUIERE' && s.actividad_presupuesto == null
+                    ? { label: 'Actividad sin presupuesto', cls: 'bg-amber-50 text-amber-800 ring-amber-200' }
+                    : AUTORIZACION[s.autorizacion_estado] ?? {
+                      label: s.autorizacion_estado,
+                      cls: 'bg-slate-100 text-slate-600 ring-slate-200',
+                    }
                   return (
                     <>
                       <span className={`badge ring-1 ${a.cls}`}>{a.label}</span>
@@ -599,10 +646,9 @@ export default function ServiciosExternos({ pestanas }) {
               },
               {
                 titulo: 'Acciones',
-                acciones: true,
-                celda: (s, enFicha) => {
+                acciones: true,                celda: (s, enFicha) => {
                   const botones = [
-                    puedeDecidir && s.autorizacion_estado === 'PENDIENTE' ? (
+                    puedeDecidir && s.estado !== 'CANCELADO' && s.autorizacion_estado === 'PENDIENTE' ? (
                       <button
                         key="autorizar"
                         className="btn-accion btn-accion-ok"
@@ -611,7 +657,7 @@ export default function ServiciosExternos({ pestanas }) {
                         <CheckIcon className="h-4 w-4" /> Autorizar
                       </button>
                     ) : null,
-                    puedeDecidir && s.autorizacion_estado === 'PENDIENTE' ? (
+                    puedeDecidir && s.estado !== 'CANCELADO' && s.autorizacion_estado === 'PENDIENTE' ? (
                       <button
                         key="rechazar"
                         className="btn-accion btn-accion-peligro"
@@ -620,7 +666,12 @@ export default function ServiciosExternos({ pestanas }) {
                         <XMarkIcon className="h-4 w-4" /> Rechazar
                       </button>
                     ) : null,
-                    puedeCrear && ['PENDIENTE', 'RECHAZADA'].includes(s.autorizacion_estado) ? (
+                    puedeCrear && ['PROGRAMADO', 'EN_EJECUCION'].includes(s.estado) ? (
+                      <button key="editar" className="btn-accion btn-accion-editar" onClick={() => abrirEdicion(s)}>
+                        <PencilSquareIcon className="h-4 w-4" /> Editar
+                      </button>
+                    ) : null,
+                    puedeCrear && s.estado !== 'CANCELADO' && ['PENDIENTE', 'RECHAZADA'].includes(s.autorizacion_estado) ? (
                       <button
                         key="reajustar"
                         className="btn-accion btn-accion-editar"
@@ -631,8 +682,15 @@ export default function ServiciosExternos({ pestanas }) {
                     ) : null,
                     puedeCrear && ['PROGRAMADO', 'EN_EJECUCION'].includes(s.estado) &&
                     ['NO_REQUIERE', 'AUTORIZADA'].includes(s.autorizacion_estado) ? (
-                      <button key="finalizar" className="btn-accion btn-accion-ok" onClick={() => abrirFinalizacion(s)}>
+                      <button key="finalizar" className="btn-accion btn-accion-ok" onClick={() => abrirFinalizacion(s)}
+                        disabled={s.proyecto_estado !== 'EN_EJECUCION'}
+                        title={s.proyecto_estado === 'EN_EJECUCION' ? undefined : 'El proyecto debe estar en ejecución'}>
                         <CheckIcon className="h-4 w-4" /> Finalizar
+                      </button>
+                    ) : null,
+                    puedeCrear && ['PROGRAMADO', 'EN_EJECUCION'].includes(s.estado) ? (
+                      <button key="cancelar" className="btn-accion btn-accion-peligro" onClick={() => { setAviso(''); setCancelacion({ servicio: s, motivo: '' }) }}>
+                        <NoSymbolIcon className="h-4 w-4" /> Cancelar servicio
                       </button>
                     ) : null,
                   ].filter(Boolean)
@@ -645,6 +703,85 @@ export default function ServiciosExternos({ pestanas }) {
             ]}
           />
         </div>
+      )}
+
+      {edicion && (
+        <Modal
+          abierto
+          lateral
+          onCerrar={() => setEdicion(null)}
+          titulo="Editar servicio externo"
+          subtitulo={`${edicion.servicio.proveedor_nombre} · ${edicion.servicio.actividad_nombre ?? ''}`}
+        >
+          <form onSubmit={guardarEdicion} className="space-y-4">
+            {error && <AlertaFormulario mensaje={error} />}
+            <div>
+              <label htmlFor="ed-nombre" className="label">Servicio</label>
+              <input id="ed-nombre" className="input" required maxLength={150} value={edicion.datos.nombre_servicio}
+                onChange={(e) => editarCampo('nombre_servicio', e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="ed-responsable" className="label">Responsable externo</label>
+              <input id="ed-responsable" className="input" required maxLength={100} value={edicion.datos.responsable_externo}
+                onChange={(e) => editarCampo('responsable_externo', e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="ed-inicio" className="label">Fecha de inicio</label>
+              <input id="ed-inicio" className="input" required type="date" max={edicion.datos.fecha_fin || undefined} value={edicion.datos.fecha_inicio}
+                onChange={(e) => editarCampo('fecha_inicio', e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="ed-fin" className="label">Fecha de fin</label>
+              <input id="ed-fin" className="input" required type="date" min={edicion.datos.fecha_inicio || undefined} value={edicion.datos.fecha_fin}
+                onChange={(e) => editarCampo('fecha_fin', e.target.value)} />
+            </div>
+            <div>
+              <label htmlFor="ed-valor" className="label">Valor contratado (COP)</label>
+              <input id="ed-valor" type="number" min="0.01" step="0.01" className="input tabular-nums" required
+                value={edicion.datos.valor_contratado} onChange={(e) => editarCampo('valor_contratado', e.target.value)} />
+              <p className="mt-1 text-xs text-slate-500">
+                {fmtCOP(Number(edicion.datos.valor_contratado || 0))}. Si cambia, se compara de nuevo con el presupuesto de la actividad.
+              </p>
+            </div>
+            <div>
+              <label htmlFor="ed-descripcion" className="label">Descripción (opcional)</label>
+              <textarea id="ed-descripcion" rows={2} className="input" value={edicion.datos.descripcion}
+                onChange={(e) => editarCampo('descripcion', e.target.value)} />
+            </div>
+            <p className="text-xs text-slate-500">Para cambiar proveedor, proyecto o actividad, cancele el servicio y regístrelo de nuevo.</p>
+            <div className="flex gap-2">
+              <button type="submit" className="btn-primary">Guardar cambios</button>
+              <button type="button" className="btn-ghost" onClick={() => setEdicion(null)}>Cerrar</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {cancelacion && (
+        <Modal
+          abierto
+          lateral
+          onCerrar={() => setCancelacion(null)}
+          titulo="Cancelar servicio"
+          subtitulo={`${cancelacion.servicio.nombre_servicio} · ${cancelacion.servicio.proveedor_nombre}`}
+        >
+          <form onSubmit={guardarCancelacion} className="space-y-4">
+            {error && <AlertaFormulario mensaje={error} />}
+            <p className="text-sm text-slate-600">
+              El servicio no se borra: queda cancelado, libera el presupuesto de la actividad y deja de sumar a los costos.
+              No se puede reactivar.
+            </p>
+            <div>
+              <label htmlFor="ca-motivo" className="label">Motivo de la cancelación</label>
+              <textarea id="ca-motivo" rows={3} maxLength={500} className="input" required value={cancelacion.motivo}
+                onChange={(e) => setCancelacion({ ...cancelacion, motivo: e.target.value })} />
+            </div>
+            <div className="flex gap-2">
+              <button type="submit" className="btn-primary">Cancelar servicio</button>
+              <button type="button" className="btn-ghost" onClick={() => setCancelacion(null)}>Volver</button>
+            </div>
+          </form>
+        </Modal>
       )}
 
       <p className="text-xs text-slate-500">

@@ -55,19 +55,22 @@ export async function prestamosVigentes(proyectoId, db = pool) {
   return Number(fila?.total ?? 0)
 }
 
-/** Solicitudes de materiales y de herramientas que aún no se resolvieron. */
+/** Solicitudes de materiales y herramientas sin resolver, y servicios externos sin cerrar. */
 export async function solicitudesPendientes(proyectoId, db = pool) {
   const [[fila]] = await db.query(
     `SELECT
        (SELECT COUNT(*) FROM solicitudes_materiales
          WHERE proyecto_id = ? AND estado IN ('PENDIENTE', 'APROBADA', 'APROBADA_PARCIAL', 'DESPACHADA_PARCIAL')) AS materiales,
        (SELECT COUNT(*) FROM solicitudes_herramientas
-         WHERE proyecto_id = ? AND estado IN ('PENDIENTE', 'APROBADA')) AS herramientas`,
-    [proyectoId, proyectoId],
+         WHERE proyecto_id = ? AND estado IN ('PENDIENTE', 'APROBADA')) AS herramientas,
+       (SELECT COUNT(*) FROM servicios_externos
+         WHERE proyecto_id = ? AND estado IN ('PROGRAMADO', 'EN_EJECUCION')) AS servicios`,
+    [proyectoId, proyectoId, proyectoId],
   )
   return {
     materiales: Number(fila?.materiales ?? 0),
     herramientas: Number(fila?.herramientas ?? 0),
+    servicios: Number(fila?.servicios ?? 0),
   }
 }
 
@@ -91,8 +94,13 @@ export async function detallePendientes(proyectoId, db = pool) {
      SELECT 'Solicitud de herramienta', s.codigo, CONCAT(h.nombre, ' · ', s.estado)
        FROM solicitudes_herramientas s
        JOIN herramientas h ON h.id = s.herramienta_id
-      WHERE s.proyecto_id = ? AND s.estado IN ('PENDIENTE', 'APROBADA')`,
-    [proyectoId, proyectoId, proyectoId],
+      WHERE s.proyecto_id = ? AND s.estado IN ('PENDIENTE', 'APROBADA')
+     UNION ALL
+     SELECT 'Servicio externo', CONCAT('#', se.id, ' ', se.nombre_servicio), CONCAT(pv.razon_social, ' · ', REPLACE(se.estado, '_', ' '))
+       FROM servicios_externos se
+       JOIN proveedores pv ON pv.id = se.proveedor_id
+      WHERE se.proyecto_id = ? AND se.estado IN ('PROGRAMADO', 'EN_EJECUCION')`,
+    [proyectoId, proyectoId, proyectoId, proyectoId],
   )
   return rows
 }

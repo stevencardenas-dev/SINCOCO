@@ -60,3 +60,30 @@ export class RegistrarServicioExternoDto {
     return dto
   }
 }
+
+/**
+ * Datos editables de un servicio aún sin finalizar. Proveedor, proyecto y
+ * actividad no cambian: para eso se cancela y se registra de nuevo.
+ */
+export function datosEditables(body = {}) {
+  const dto = {
+    nombre_servicio: textoOpcional(body.nombre_servicio),
+    responsable_externo: textoOpcional(body.responsable_externo),
+    descripcion: textoOpcional(body.descripcion),
+  }
+  if (!dto.nombre_servicio) throw new AppError('El nombre del servicio es obligatorio', 400, 'nombre_servicio')
+  if (!dto.responsable_externo) throw new AppError('El responsable externo es obligatorio', 400, 'responsable_externo')
+  revisarLargo(dto.nombre_servicio, LARGO.nombre_servicio, 'nombre_servicio')
+  revisarLargo(dto.responsable_externo, LARGO.responsable_externo, 'responsable_externo')
+  revisarLargo(dto.descripcion, LARGO.texto_largo, 'descripcion')
+  dto.fecha_inicio = fecha(body.fecha_inicio, 'fecha_inicio', 'La fecha de inicio')
+  dto.fecha_fin = fecha(body.fecha_fin, 'fecha_fin', 'La fecha de fin')
+  if (dto.fecha_fin < dto.fecha_inicio) {
+    throw new AppError('La fecha de fin no puede ser anterior a la de inicio', 400, 'fecha_fin')
+  }
+  dto.valor_contratado = montoOpcional(body.valor_contratado, 'valor_contratado')
+  if (!(dto.valor_contratado > 0)) {
+    throw new AppError('El valor contratado debe ser mayor que 0', 400, 'valor_contratado')
+  }
+  return dto
+}

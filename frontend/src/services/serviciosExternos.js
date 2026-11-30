@@ -10,6 +10,8 @@ export const serviciosExternosApi = {
   rechazar: (id, cuerpo) => datos(api.patch(`/servicios-externos/${id}/rechazar`, cuerpo)),
   finalizar: (id, cuerpo) => datos(api.patch(`/servicios-externos/${id}/finalizar`, cuerpo)),
   reajustar: (id, cuerpo) => datos(api.patch(`/servicios-externos/${id}/valor`, cuerpo)),
+  editar: (id, cuerpo) => datos(api.patch(`/servicios-externos/${id}`, cuerpo)),
+  cancelar: (id, cuerpo) => datos(api.patch(`/servicios-externos/${id}/cancelar`, cuerpo)),
 }
 
 /** HU-13: catálogo de proveedores, para elegir a quién se contrata el servicio. */
