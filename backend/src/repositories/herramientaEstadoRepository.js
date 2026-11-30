@@ -5,9 +5,22 @@ import { pool } from '../db/pool.js'
 export async function listarReparaciones(herramientaId) {
   const [rows] = await pool.query(
     `SELECT r.id, r.fecha_ingreso, r.descripcion, r.fecha_salida, r.costo, r.observaciones_salida,
-            u.username AS ingresada_por
+            r.estado_previo, u.username AS ingresada_por
        FROM reparaciones_herramientas r JOIN usuarios u ON u.id = r.ingresado_por_usuario_id
       WHERE r.herramienta_id = ? ORDER BY r.fecha_ingreso DESC, r.id DESC`,
+    [herramientaId],
+  )
+  return rows
+}
+
+/** HU-27: bajas y reactivaciones de la herramienta, tomadas de la bitácora (la tabla solo guarda la baja vigente). */
+export async function listarCambiosDeBaja(herramientaId) {
+  const [rows] = await pool.query(
+    `SELECT b.id, b.accion, b.fecha_registro AS fecha, b.detalles, u.username AS usuario
+       FROM bitacora_trazabilidad b LEFT JOIN usuarios u ON u.id = b.usuario_id
+      WHERE b.tabla_afectada = 'herramientas' AND b.registro_id = ?
+        AND b.accion IN ('DAR_DE_BAJA', 'HERRAMIENTA_DE_BAJA', 'REACTIVAR')
+      ORDER BY b.fecha_registro DESC, b.id DESC`,
     [herramientaId],
   )
   return rows
