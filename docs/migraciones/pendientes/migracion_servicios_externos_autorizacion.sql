@@ -15,7 +15,7 @@
 --                            decisión del gerente (usuario, fecha y observación;
 --                            obligatoria al rechazar).
 --
--- Permiso nuevo: `servicios_externos.autorizar` (solo el gerente: quien registra el gasto no lo aprueba).
+-- Permiso nuevo: `servicios_externos.autorizar` (administrador y gerente: el administrador conserva todos los permisos del catálogo).
 -- Es idempotente.
 --
 -- Uso:
@@ -58,7 +58,7 @@ INSERT IGNORE INTO `roles_permisos` (`rol_id`, `permiso_id`)
 SELECT r.`id`, p.`id`
   FROM `roles` r
   JOIN `permisos` p ON p.`nombre` = 'servicios_externos.autorizar'
- WHERE r.`nombre` = 'GERENTE';
+ WHERE r.`nombre` IN ('ADMINISTRADOR', 'GERENTE');
 
 SELECT COUNT(*) AS columna_creada FROM information_schema.COLUMNS
  WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'servicios_externos'
