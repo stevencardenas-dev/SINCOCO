@@ -6,7 +6,7 @@ import { listar, aplicar } from '../controllers/plantillaEtapaController.js'
 const router = Router()
 router.use(requireAuth)
 
-// Mejora de HU-03: plantillas de etapas. Solo quien tiene el permiso (administrador).
+// Mejora de HU-03: plantillas de etapas. Solo quien tiene el permiso.
 router.get('/', requirePermiso('etapas.aplicar_plantilla'), listar)
 router.post('/aplicar', requirePermiso('etapas.aplicar_plantilla'), aplicar)
 

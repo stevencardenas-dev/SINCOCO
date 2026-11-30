@@ -285,7 +285,7 @@ export default function PlanProyecto() {
   const vista = SECCIONES.some((x) => x.id === pedida) ? pedida : 'cronograma'
   const irA = (v) =>
     setParametros((p) => { const n = new URLSearchParams(p); n.set('vista', v); return n }, { replace: true })
-  const puedeExtender = puede('asignaciones.extender') // HU-31: solo el administrador
+  const puedeExtender = puede('asignaciones.extender') // HU-31: administrador y gerente
 
   // Formularios del plan. Los errores de negocio se muestran dentro de cada
   // formulario, no sobre la tabla.
