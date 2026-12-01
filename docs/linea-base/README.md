@@ -23,4 +23,4 @@ Requisitos y reglas frente a los cuales se evalúa el proyecto, con la historia 
 | Requisitos funcionales | RF01–RF32 del enunciado | RF01–RF36 (RF33–RF36 del equipo) | `REQUERIMIENTOS.md` |
 | Requisitos no funcionales | RNF01–RNF15 del enunciado | RNF01–RNF16 (RNF16 del equipo) | `REQUERIMIENTOS.md` |
 
-Los RF de HU-31 a HU-41 salen de los informes de Sprint Review 2 y 3 y, donde no hay fuente (HU-32, 38–41), son propuestos y quedan pendientes de validar; ver las notas de [`trazabilidad.md`](../trazabilidad.md).
+Los RF de HU-31 a HU-41 salen de los informes de Sprint Review 2 y 3 y, donde no hay fuente (HU-32, 38–41), los definió el equipo y los aprobó el PO (2026-11-30); ver las notas de [`trazabilidad.md`](../trazabilidad.md).
