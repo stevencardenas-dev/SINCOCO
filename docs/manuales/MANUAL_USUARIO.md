@@ -137,7 +137,8 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 |---|---|---|
 | Mantener el catálogo de materiales | *Materiales* | Código, categoría, unidad, costo de referencia y nivel mínimo. Los materiales se dan de baja, no se eliminan. |
 | Mantener el catálogo de herramientas | *Herramientas* | Serial único, almacén y estado. El estado se puede cambiar a *En reparación* o *De baja* para evitar que se preste. |
-| Aprobar y despachar una solicitud | *Solicitudes* (pestaña *Materiales* o *Herramientas*) para aprobar; el despacho de materiales se hace en *Materiales* → pestaña *Despachos* | Abrir la solicitud, aprobar total o parcialmente (queda el saldo pendiente) y despachar. El solicitante recibe la notificación. |
+| Aprobar y despachar una solicitud de materiales | *Materiales* → pestaña *Despachos* | La pantalla indica «Apruebe las solicitudes, despache y cierre los saldos pendientes»: aprobar total o parcialmente (queda el saldo), despachar lo aprobado y cerrar el saldo. El despacho genera el acta de recepción y notifica al solicitante. En *Solicitudes* se consultan y siguen las solicitudes de herramientas y de materiales. |
+| Revisar diferencias de recepción | *Materiales* → *Despachos* | Cuando el maestro recibe una cantidad distinta de la despachada, aparece una notificación «Diferencia en la recepción» que se marca como leída. |
 | Registrar órdenes de compra | *Compras* → Nueva orden | Proveedor, proyecto y materiales pedidos; la orden sigue su estado hasta quedar recibida. |
 | Registrar ingresos | *Movimientos* → pestaña *Ingresos* | Proveedor u orden de compra, cantidades y costo. |
 | Trasladar o devolver materiales | *Movimientos* → pestañas *Traslados* y *Devoluciones* | Traslado entre almacenes o devolución de sobrantes a inventario. Las salidas se registran en la pestaña *Salidas*. |
@@ -172,6 +173,10 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 ![Recepción vista por bodega](img/31-bodega-recepcion.png)
 
 *Figura 20. Recepción vista por bodega: el acta nace al despachar una solicitud aprobada.*
+
+![Despachos de materiales](img/32-bodega-despachos.png)
+
+*Figura 21. Materiales → Despachos: aprobación, despacho por solicitud y avisos de diferencias de recepción.*
 
 ## 4. Mensajes frecuentes
 
