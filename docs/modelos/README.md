@@ -51,7 +51,8 @@
 ## Diagramas generales
 
 - Sprint 3: 4 diagramas generales en la carpeta de Drive del sprint.
-- Sprint 4: pendientes (clases, componentes, despliegue y paquetes).
+- Versión final (en este repositorio, [`generales/`](generales/)): casos de uso general y por épica, BPMN TO-BE, modelo entidad-relación, clases del dominio, paquetes (arquitectura por capas), componentes y despliegue.
+- Análisis de los casos de uso críticos CU-08, CU-11, CU-26 y CU-38 ([`analisis/`](analisis/)): clases de análisis (interfaz–control–entidad), secuencia y paquetes de análisis.
 
 ## En el repositorio
 
