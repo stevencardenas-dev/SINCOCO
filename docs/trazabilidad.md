@@ -28,7 +28,7 @@ Para el detalle por clase y endpoint de cada HU ver [`TRAZABILIDAD_UML.md`](TRAZ
 | HU-05 | [AYD-17](https://grupo7-constructora.atlassian.net/browse/AYD-17) | EP-03 | CU-05 | RF07 | 4 | 2 | 3 | Gian Abril |
 | HU-06 | [AYD-18](https://grupo7-constructora.atlassian.net/browse/AYD-18) | EP-03 | CU-06 | RF08 | 4 | 4 | 2 | Juan Llanos |
 | HU-07 | [AYD-19](https://grupo7-constructora.atlassian.net/browse/AYD-19) | EP-04 | CU-07 | RF09 | 4 | 2 | 3 | Juan Llanos |
-| HU-08 | [AYD-20](https://grupo7-constructora.atlassian.net/browse/AYD-20) | EP-04 | CU-08 | RF11 | 4 | 3 | 5 | Angel Vesga |
+| HU-08 | [AYD-20](https://grupo7-constructora.atlassian.net/browse/AYD-20) | EP-04 | CU-08 | RF36 | 4 | 3 | 5 | Angel Vesga |
 | HU-09 | [AYD-21](https://grupo7-constructora.atlassian.net/browse/AYD-21) | EP-04 | CU-09 | RF13 | 4 | 3 | 3 | Alvaro Portillo |
 | HU-10 | [AYD-22](https://grupo7-constructora.atlassian.net/browse/AYD-22) | EP-05 | CU-10 | RF15 | 4 | 2 | 3 | Kevin Marín |
 | HU-11 | [AYD-23](https://grupo7-constructora.atlassian.net/browse/AYD-23) | EP-05 | CU-11 | RF16 | 4 | 3 | 3 | Kevin Marín |
@@ -51,17 +51,17 @@ Para el detalle por clase y endpoint de cada HU ver [`TRAZABILIDAD_UML.md`](TRAZ
 | HU-28 | [AYD-40](https://grupo7-constructora.atlassian.net/browse/AYD-40) | EP-06 | CU-28 | RF21 | 4 | 2 | 3 | Jimmy Bonilla |
 | HU-29 | [AYD-41](https://grupo7-constructora.atlassian.net/browse/AYD-41) | EP-04 | CU-29 | RF14 | 4 | 3 | 5 | Gian Abril |
 | HU-30 | [AYD-42](https://grupo7-constructora.atlassian.net/browse/AYD-42) | EP-05 | CU-30 | RF35 | 4 | 2 | 5 | Kevin Marín |
-| HU-31 | [AYD-45](https://grupo7-constructora.atlassian.net/browse/AYD-45) | EP-03 | CU-31 | — *(sin RF)* | 6 | 2 | 3 | Alvaro Portillo |
-| HU-32 | [AYD-48](https://grupo7-constructora.atlassian.net/browse/AYD-48) | EP-06 | CU-32 | — *(sin RF)* | 5 | 4 | 3 | Jimmy Bonilla |
-| HU-33 | [AYD-46](https://grupo7-constructora.atlassian.net/browse/AYD-46) | EP-03 | CU-33 | — *(sin RF)* | 6 | 2 | 3 | Gian Abril |
-| HU-34 | [AYD-47](https://grupo7-constructora.atlassian.net/browse/AYD-47) | EP-02 | CU-34 | — *(sin RF)* | 7 | 2 | 5 | Angel Vesga |
-| HU-35 | [AYD-49](https://grupo7-constructora.atlassian.net/browse/AYD-49) | EP-05 | CU-35 | — *(sin RF)* | 7 | 3 | 3 | Juan Llanos |
-| HU-36 | [AYD-50](https://grupo7-constructora.atlassian.net/browse/AYD-50) | EP-04 | CU-36 | — *(sin RF)* | 6 | 3 | 5 | Angel Vesga |
-| HU-37 | [AYD-51](https://grupo7-constructora.atlassian.net/browse/AYD-51) | EP-05 | CU-37 | — *(sin RF)* | 6 | 3 | 3 | Juan Llanos |
-| HU-38 | [AYD-52](https://grupo7-constructora.atlassian.net/browse/AYD-52) | EP-02 | CU-38 | — *(sin RF)* | 7 | 4 | 5 | Gian Abril |
-| HU-39 | [AYD-53](https://grupo7-constructora.atlassian.net/browse/AYD-53) | EP-08 | CU-39 | — *(sin RF)* | 6 | 4 | 5 | Gian Abril |
-| HU-40 | [AYD-54](https://grupo7-constructora.atlassian.net/browse/AYD-54) | EP-04 | CU-40 | — *(sin RF)* | 6 | 4 | 3 | Angel Vesga |
-| HU-41 | [AYD-55](https://grupo7-constructora.atlassian.net/browse/AYD-55) | EP-06 | CU-41 | — *(sin RF)* | 5 | 4 | 3 | Alvaro Portillo |
+| HU-31 | [AYD-45](https://grupo7-constructora.atlassian.net/browse/AYD-45) | EP-03 | CU-31 | RF07 | 6 | 2 | 3 | Alvaro Portillo |
+| HU-32 | [AYD-48](https://grupo7-constructora.atlassian.net/browse/AYD-48) | EP-06 | CU-32 | RF21, RF33 *(propuesto)* | 5 | 4 | 3 | Jimmy Bonilla |
+| HU-33 | [AYD-46](https://grupo7-constructora.atlassian.net/browse/AYD-46) | EP-03 | CU-33 | RF06 | 6 | 2 | 3 | Gian Abril |
+| HU-34 | [AYD-47](https://grupo7-constructora.atlassian.net/browse/AYD-47) | EP-02 | CU-34 | RF03 | 7 | 2 | 5 | Angel Vesga |
+| HU-35 | [AYD-49](https://grupo7-constructora.atlassian.net/browse/AYD-49) | EP-05 | CU-35 | RF16 | 7 | 3 | 3 | Juan Llanos |
+| HU-36 | [AYD-50](https://grupo7-constructora.atlassian.net/browse/AYD-50) | EP-04 | CU-36 | RF36 | 6 | 3 | 5 | Angel Vesga |
+| HU-37 | [AYD-51](https://grupo7-constructora.atlassian.net/browse/AYD-51) | EP-05 | CU-37 | RF15 | 6 | 3 | 3 | Juan Llanos |
+| HU-38 | [AYD-52](https://grupo7-constructora.atlassian.net/browse/AYD-52) | EP-02 | CU-38 | RF02, RF31 *(propuesto)* | 7 | 4 | 5 | Gian Abril |
+| HU-39 | [AYD-53](https://grupo7-constructora.atlassian.net/browse/AYD-53) | EP-08 | CU-39 | RF27, RF28 *(propuesto)* | 6 | 4 | 5 | Gian Abril |
+| HU-40 | [AYD-54](https://grupo7-constructora.atlassian.net/browse/AYD-54) | EP-04 | CU-40 | RF11, RF33 *(propuesto)* | 6 | 4 | 3 | Angel Vesga |
+| HU-41 | [AYD-55](https://grupo7-constructora.atlassian.net/browse/AYD-55) | EP-06 | CU-41 | RF19, RF27 *(propuesto)* | 5 | 4 | 3 | Alvaro Portillo |
 
 ## B. Implementación y evidencia
 
@@ -111,8 +111,10 @@ Para el detalle por clase y endpoint de cada HU ver [`TRAZABILIDAD_UML.md`](TRAZ
 
 ## Notas
 
-- **HU sin RF asignado (11):** HU-31, HU-32, HU-33, HU-34, HU-35, HU-36, HU-37, HU-38, HU-39, HU-40, HU-41. HU-31 a HU-41 son posteriores a la Primera Entrega y la línea base no les asigna RF; hay que decidir con el equipo si usan RF existentes o nuevos.
-- **RF repetido:** en la matriz de la Primera Entrega RF11 aparece en HU-08 y HU-26. RF36 describe la solicitud de materiales (HU-08) pero no figura en la matriz. A revisar.
+- **Origen de los RF de HU-31 a HU-41:** HU-31, 33, 34, 35, 36 y 37 toman el RF de la tabla «Requerimientos funcionales abordados en el Sprint» de los informes de Sprint Review 2 y 3 (Drive). HU-32, 38, 39, 40 y 41 no tienen fuente documental (no hay Review del Sprint 4): su RF es **propuesto** y debe validarlo el equipo (PO). No se crean RF nuevos: todas usan RF existentes de la línea base.
+- **RF reutilizado por ampliación:** RF16 en HU-11 y HU-35 (CU-35 amplía CU-11) y RF36 en HU-08 y HU-36 (CU-36 amplía CU-08). Es intencional: la HU nueva extiende el mismo requerimiento.
+- **Correcciones frente a la matriz de la Primera Entrega:** HU-08 pasa de RF11 a RF36 (solicitud de materiales); RF11 queda para HU-26 (salida efectiva). HU-28 conserva RF21; la Review del Sprint 2 la lista como RF20, a unificar.
+- **Definición de RF35/RF36:** en los documentos SCOPI de Drive (Sept.) tienen otro significado; aquí rige la de la Review del Sprint 3 (RF35 solicitar herramientas, RF36 solicitar materiales).
 - **HU sin archivo de prueba propio en `backend/test/` (8):** HU-01, HU-02, HU-03, HU-04, HU-18, HU-31, HU-33, HU-36. Algunas se cubren en `tests/` (e2e) o en pruebas compartidas.
 - **Commits:** cuentan los commits cuyo mensaje cita la HU; no incluye los que no la mencionan.
 - **UML:** «pendiente» = el diagrama aún no está en Drive.
