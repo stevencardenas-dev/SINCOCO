@@ -135,6 +135,7 @@ SINCOCO/
 |---|---|
 | [`docs/linea-base/`](docs/linea-base/README.md) | requerimientos (RF, RNF), reglas de negocio y trazabilidad de la Primera Entrega, con los cambios posteriores |
 | [`docs/sprints/`](docs/sprints/README.md) | calendario, objetivo, historias y evidencia de cada sprint (0 a 4) |
+| [`docs/manuales/`](docs/manuales/README.md) | manual de usuario por rol (Anexo 1) y manual del sistema: instalación, despliegue, respaldo y recuperación (Anexo 2) |
 | [`docs/trazabilidad.md`](docs/trazabilidad.md) | épica → HU → CU → RF → criterios → pruebas → ramas y commits de las 41 historias |
 | [`docs/modelos/`](docs/modelos/README.md) | índice de los diagramas UML por historia y convención de nombres |
 | [`docs/reglas-de-negocio/`](docs/reglas-de-negocio/) | casos de uso, criterios de aceptación, actores, seguimiento y asignaciones por sprint |
