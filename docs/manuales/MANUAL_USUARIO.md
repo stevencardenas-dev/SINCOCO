@@ -99,6 +99,8 @@ que tenga su rol.
 
 ### 3.3 Maestro de obra
 
+Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramientas, Solicitudes, Movimientos (pestaña Recepción) e Incidencias.
+
 | Tarea | Dónde | Pasos |
 |---|---|---|
 | Registrar avance | Proyecto → actividad | Marcar los criterios de aceptación cumplidos; el avance de la actividad, la etapa y el proyecto se recalcula. Un avance menor al ya registrado se rechaza. |
@@ -109,9 +111,25 @@ que tenga su rol.
 | Registrar consumo | Proyecto → actividad → consumo de materiales | Material y cantidad realmente consumida en la actividad. |
 | Confirmar recepción | *Movimientos* → pestaña *Recepción* | Validar las cantidades recibidas de una salida de materiales; si difieren de lo despachado, la observación es obligatoria. Al firmar, el acta queda inmutable. |
 
-![Solicitudes](img/12-solicitudes.png)
+![Dashboard del maestro de obra](img/24-maestro-dashboard.png)
 
-*Figura 9. Solicitudes de herramientas y de materiales (pestañas), con su estado.*
+*Figura 9. Dashboard del maestro de obra: sus proyectos y las alertas que le corresponden.*
+
+![Proyectos del maestro de obra](img/25-maestro-proyectos.png)
+
+*Figura 10. Proyectos: solo ve los proyectos donde está asignado.*
+
+![Solicitudes del maestro de obra](img/26-maestro-solicitudes.png)
+
+*Figura 11. Solicitudes de herramientas y de materiales (pestañas) con su estado y quién las autorizó.*
+
+![Actas de recepción](img/27-maestro-recepcion.png)
+
+*Figura 12. Movimientos → Recepción: actas pendientes y firmadas de lo despachado por bodega.*
+
+![Incidencias del maestro de obra](img/28-maestro-incidencias.png)
+
+*Figura 13. Incidencias de obra: registro y seguimiento hasta su resolución.*
 
 ### 3.4 Encargado de bodega
 
@@ -119,7 +137,8 @@ que tenga su rol.
 |---|---|---|
 | Mantener el catálogo de materiales | *Materiales* | Código, categoría, unidad, costo de referencia y nivel mínimo. Los materiales se dan de baja, no se eliminan. |
 | Mantener el catálogo de herramientas | *Herramientas* | Serial único, almacén y estado. El estado se puede cambiar a *En reparación* o *De baja* para evitar que se preste. |
-| Aprobar y despachar una solicitud | *Solicitudes* (pestaña *Materiales* o *Herramientas*) | Abrir la solicitud, aprobar total o parcialmente (queda el saldo pendiente) y despachar. El solicitante recibe la notificación. |
+| Aprobar y despachar una solicitud | *Solicitudes* (pestaña *Materiales* o *Herramientas*) para aprobar; el despacho de materiales se hace en *Materiales* → pestaña *Despachos* | Abrir la solicitud, aprobar total o parcialmente (queda el saldo pendiente) y despachar. El solicitante recibe la notificación. |
+| Registrar órdenes de compra | *Compras* → Nueva orden | Proveedor, proyecto y materiales pedidos; la orden sigue su estado hasta quedar recibida. |
 | Registrar ingresos | *Movimientos* → pestaña *Ingresos* | Proveedor u orden de compra, cantidades y costo. |
 | Trasladar o devolver materiales | *Movimientos* → pestañas *Traslados* y *Devoluciones* | Traslado entre almacenes o devolución de sobrantes a inventario. Las salidas se registran en la pestaña *Salidas*. |
 | Prestar y recibir herramientas | *Herramientas* → pestaña *Préstamos* | Entregar a un trabajador, registrar la devolución con su condición o reemplazar una herramienta averiada (genera la incidencia). |
@@ -128,19 +147,31 @@ que tenga su rol.
 
 ![Catálogo de materiales](img/14-materiales.png)
 
-*Figura 10. Catálogo de materiales, con pestañas Catálogo, Almacenes y Despachos.*
+*Figura 14. Catálogo de materiales, con pestañas Catálogo, Almacenes y Despachos.*
 
 ![Catálogo de herramientas](img/15-herramientas.png)
 
-*Figura 11. Herramientas, con pestañas Herramientas, Almacenes y Préstamos.*
+*Figura 15. Herramientas, con pestañas Herramientas, Almacenes y Préstamos.*
 
 ![Movimientos de inventario](img/18-movimientos.png)
 
-*Figura 12. Movimientos: Ingresos, Salidas, Devoluciones, Traslados y Recepción.*
+*Figura 16. Movimientos: Ingresos, Salidas, Devoluciones, Traslados y Recepción.*
 
 ![Alertas](img/17-alertas.png)
 
-*Figura 13. Alertas pendientes de stock, actividades atrasadas y herramientas.*
+*Figura 17. Alertas pendientes de stock, actividades atrasadas y herramientas.*
+
+![Dashboard de bodega](img/29-bodega-dashboard.png)
+
+*Figura 18. Dashboard del encargado de bodega: alertas de solicitudes, herramientas e incidencias.*
+
+![Órdenes de compra](img/30-bodega-compras.png)
+
+*Figura 19. Compras: órdenes de compra a proveedores con su estado.*
+
+![Recepción vista por bodega](img/31-bodega-recepcion.png)
+
+*Figura 20. Recepción vista por bodega: el acta nace al despachar una solicitud aprobada.*
 
 ## 4. Mensajes frecuentes
 
