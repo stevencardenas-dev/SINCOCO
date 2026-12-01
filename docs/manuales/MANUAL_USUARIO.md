@@ -70,20 +70,32 @@ que tenga su rol.
 | Reprogramar fechas | Plan de trabajo → reprogramar | Indicar las nuevas fechas y el motivo. Las etapas posteriores se recalculan sin solaparse y las fechas originales se conservan. |
 | Congelar o finalizar un proyecto | Proyecto → cambiar estado | Indicar el motivo. Un proyecto congelado o finalizado no admite nuevas asignaciones, salidas ni costos. Finalizar es irreversible y exige que no haya préstamos vigentes ni solicitudes pendientes. |
 | Revisar costos y desviaciones | *Costos* | Costo real frente al presupuesto, con el desglose por materiales, servicios y compras y un semáforo de gravedad. |
-| Autorizar un sobrecosto | Notificaciones / *Proveedores* | Autorizar o rechazar con observación el servicio que excede el presupuesto de la actividad. |
+| Autorizar un sobrecosto | *Proveedores* → Servicios externos | En «Avisos de sobrecosto sin leer» aparece cada servicio pendiente, con el presupuesto disponible, el valor contratado y el exceso. Se autoriza o se rechaza con observación para que el administrador reajuste el monto, y el aviso se marca como leído. |
 | Generar reportes | *Reportes* | Elegir filtros, ver la vista previa y exportar a PDF (documento imprimible), Excel o CSV. |
 
 ![Proyectos](img/07-proyectos.png)
 
 *Figura 3. Listado de proyectos en tarjetas, con estado y avance.*
 
-![Consolidación de costos](img/09-costos.png)
+![Dashboard del gerente](img/20-gerente-dashboard.png)
 
-*Figura 4. Costos por proyecto: presupuesto, costo real y desviación con semáforo.*
+*Figura 4. Dashboard del gerente: solo muestra los proyectos que le corresponden.*
+
+![Costos por proyecto](img/21-gerente-costos.png)
+
+*Figura 5. Costos por proyecto: presupuesto, costo real y desviación con semáforo (normal o crítica).*
+
+![Avisos de sobrecosto](img/22-gerente-sobrecosto.png)
+
+*Figura 6. Proveedores y servicios: avisos de sobrecosto pendientes de autorización.*
+
+![Incidencias de obra](img/23-gerente-incidencias.png)
+
+*Figura 7. Incidencias de obra con severidad y estado, y la acción «Dar seguimiento».*
 
 ![Reportes](img/19-reportes.png)
 
-*Figura 5. Reportes: filtros y exportación a Excel, PDF o CSV.*
+*Figura 8. Reportes: filtros y exportación a Excel, PDF o CSV.*
 
 ### 3.3 Maestro de obra
 
@@ -99,7 +111,7 @@ que tenga su rol.
 
 ![Solicitudes](img/12-solicitudes.png)
 
-*Figura 6. Solicitudes de herramientas y de materiales (pestañas), con su estado.*
+*Figura 9. Solicitudes de herramientas y de materiales (pestañas), con su estado.*
 
 ### 3.4 Encargado de bodega
 
@@ -116,19 +128,19 @@ que tenga su rol.
 
 ![Catálogo de materiales](img/14-materiales.png)
 
-*Figura 7. Catálogo de materiales, con pestañas Catálogo, Almacenes y Despachos.*
+*Figura 10. Catálogo de materiales, con pestañas Catálogo, Almacenes y Despachos.*
 
 ![Catálogo de herramientas](img/15-herramientas.png)
 
-*Figura 8. Herramientas, con pestañas Herramientas, Almacenes y Préstamos.*
+*Figura 11. Herramientas, con pestañas Herramientas, Almacenes y Préstamos.*
 
 ![Movimientos de inventario](img/18-movimientos.png)
 
-*Figura 9. Movimientos: Ingresos, Salidas, Devoluciones, Traslados y Recepción.*
+*Figura 12. Movimientos: Ingresos, Salidas, Devoluciones, Traslados y Recepción.*
 
 ![Alertas](img/17-alertas.png)
 
-*Figura 10. Alertas pendientes de stock, actividades atrasadas y herramientas.*
+*Figura 13. Alertas pendientes de stock, actividades atrasadas y herramientas.*
 
 ## 4. Mensajes frecuentes
 
