@@ -5,36 +5,70 @@ proyectos de construcción, inventarios, personal y servicios externos de la
 **Constructora XYZ** (microempresa de Cúcuta, Norte de Santander).
 
 > Proyecto académico · Análisis y Diseño de Sistemas · Universidad Francisco de
-> Paula Santander · equipo de 6 estudiantes.
+> Paula Santander (UFPS), Ingeniería de Sistemas · Grupo 7 · 2026.
 
-El alcance, los requerimientos y las reglas de negocio provienen del enunciado
-oficial de la asignatura y de la **Primera Entrega** (material frente al cual
-se evalúa el proyecto). La numeración es la del enunciado: **RF01–RF32**,
-**RN01–RN10** y **RNF01–RNF15**, más los aportes del equipo (RF33–RF36,
-RN11–RN14), siempre marcados como tales.
+## Ficha del software
+
+| Campo | Valor |
+|---|---|
+| Nombre | SINCOCO |
+| Cliente (caso de estudio) | Constructora XYZ, Cúcuta |
+| Asignatura / institución | Análisis y Diseño de Sistemas · UFPS |
+| Docente y Scrum Master | Nelson Beltrán Galvis |
+| Product Owner | Kevin Steven Marín Cárdenas |
+| Desarrolladores | Ángel Johany Vesga Sarmiento · Jimmy Alejandro Bonilla Castro · Juan David Llanos Castañeda · Gian Karlo Abril Fierro · Álvaro Sneider Portillo Mora |
+| Alcance entregado | 41 historias de usuario (HU-01 a HU-41), 41 casos de uso, 12 épicas, 166 puntos de historia en 4 sprints |
+| Metodología | Híbrida: línea base predictiva (requerimientos, casos de uso, modelo de datos) y ejecución con Scrum |
+| Aplicación desplegada | <https://d2u6xogluht7jo.cloudfront.net/login> |
+| Gestión (Jira, proyecto AYD) | <https://grupo7-constructora.atlassian.net/jira/software/projects/AYD/boards/36/backlog> |
+| Repositorio | <https://github.com/stevencardenas-dev/SINCOCO> |
+
+Las credenciales de las cuentas de demostración las entrega el equipo por
+separado; no se publican en el repositorio.
 
 ## Stack
 
 | Capa | Tecnología |
 |---|---|
-| Frontend | React 18 · Vite 5 · TailwindCSS 3 · React Router 6 · Recharts |
-| Backend | Node.js · Express 4 · JWT · bcrypt · mysql2 (ESM, en capas) |
-| Base de datos | **MySQL 8.0.46 en Docker** (motor del dump de la entrega) |
+| Frontend | React 18 · Vite 5 · TailwindCSS 3 · React Router 6 · Recharts · Leaflet |
+| Backend | Node.js · Express 4 · JWT · bcrypt · mysql2 · pdfkit · nodemailer (ESM, en capas Controller – Service – Repository) |
+| Base de datos | MySQL 8 (`docs/schema.sql`: 39 tablas y 4 triggers) |
+| Despliegue | AWS: CloudFront + S3 (frontend), EC2 + nginx (API), RDS MySQL; flujo de GitHub Actions (ver `deploy/README.md`) |
 
-> El esquema usa `utf8mb4_0900_ai_ci`, exclusiva de MySQL 8: **cargar
-> `docs/schema.sql` requiere MySQL 8, sin modificaciones ni `sed`**. MariaDB
-> 10.11 rechaza esa colación (error 1273) y ya no es motor soportado.
+> El esquema usa la colación `utf8mb4_0900_ai_ci`, exclusiva de MySQL 8:
+> cargar `docs/schema.sql` requiere MySQL 8, sin modificaciones.
+
+## Módulos
+
+Roles del sistema: administrador, gerente, maestro de obra y encargado de bodega
+(permisos en `docs/MATRIZ_PERMISOS.md`).
+
+| Módulo | Épica | Historias |
+|---|---|---|
+| Usuarios, roles y acceso | EP-01 | HU-01 |
+| Proyectos, plan de trabajo y cierre | EP-02 | HU-02, HU-03, HU-34, HU-38 |
+| Personal y asignaciones | EP-03 | HU-04, HU-05, HU-06, HU-31, HU-33 |
+| Inventario de materiales | EP-04 | HU-07, HU-08, HU-09, HU-19, HU-20, HU-26, HU-29, HU-36, HU-40 |
+| Inventario de herramientas | EP-05 | HU-10, HU-11, HU-12, HU-27, HU-30, HU-35, HU-37 |
+| Proveedores y servicios externos | EP-06 | HU-13, HU-28, HU-32, HU-41 |
+| Incidencias de obra | EP-07 | HU-14 |
+| Costos e indicadores | EP-08 | HU-15, HU-16, HU-39 |
+| Auditoría y trazabilidad | EP-09 | HU-17, HU-18 |
+| Avance y evidencias | EP-10 | HU-21, HU-22 |
+| Alertas del sistema | EP-11 | HU-23, HU-24 |
+| Reportes | EP-12 | HU-25 |
+
+El detalle de cada historia (Jira, caso de uso, RF, criterios, pruebas, ramas y
+commits) está en [`docs/trazabilidad.md`](docs/trazabilidad.md).
 
 ## Puesta en marcha
 
-Requiere Node.js 18+, Docker y el cliente `mysql`. Comandos verificados el
-2026-09-15 sobre MySQL 8.0.46 en Docker (detalle completo en
-`specs/HANDOFF.md`).
+Requiere Node.js 18+, Docker y el cliente `mysql`.
 
 ```bash
-# 1. Base de datos (contenedor `mysql`, publicado en 127.0.0.1:3306)
+# 1. Base de datos (MySQL 8 en Docker, publicado en 127.0.0.1:3306)
 docker start mysql                                # si no está arriba
-mysql -h 127.0.0.1 -uroot -p < docs/schema.sql    # 36 tablas, 4 triggers, 14 CHECK
+mysql -h 127.0.0.1 -uroot -p < docs/schema.sql
 mysql -h 127.0.0.1 -uroot -p sincoco < docs/seed_usuarios_prueba.sql
 
 # 2. Backend (puerto 3005)
@@ -51,95 +85,68 @@ npm run dev                 # http://localhost:5173
 ```
 
 `node scripts/seed.js` es obligatorio: el SQL siembra un hash de marcador y sin
-este paso ningún usuario puede iniciar sesión.
+este paso ningún usuario puede iniciar sesión. Los usuarios de prueba (uno por
+rol) están en `docs/seed_usuarios_prueba.sql`. Hay más datos de prueba en
+`docs/seed_*.sql`.
 
-> Sin migraciones mientras no haya despliegue real: la base se recrea desde
-> `schema.sql`. Conectar siempre con `-h 127.0.0.1` (`/usr/bin/mysql` es el
-> cliente de la MariaDB local, deshabilitada).
+Variables de entorno (`backend/.env.example`): `PORT`, `DB_HOST`, `DB_USER`,
+`DB_PASSWORD`, `DB_NAME`, `JWT_SECRET` y, para el correo de recuperación de
+contraseña, `SMTP_USER` y `SMTP_PASS`. No se suben credenciales reales al
+repositorio.
 
-### Usuarios de prueba
+Las migraciones de esquema y su estado en AWS están en
+[`docs/MIGRACIONES.md`](docs/MIGRACIONES.md).
 
-Contraseña `Prueba123!` para los cuatro. Cada rol ve un menú distinto.
+## Pruebas
 
-| Usuario | Rol | Alcance |
-|---|---|---|
-| `admin` | ADMINISTRADOR | todo el sistema |
-| `gerente` | GERENTE | gestión de proyectos, clientes, personal, catálogos (Gestión Administrativa) y plan; seguimiento, costos, reportes |
-| `maestro` | MAESTRO_OBRA | edita sus proyectos y gestiona su plan (etapas y actividades); materiales, incidencias |
-| `bodega` | ENCARGADO_BODEGA | materiales, herramientas, alertas |
+```bash
+cd backend && npm test      # 46 suites unitarias (node:test, dobles en memoria)
+```
 
-El **trabajador operativo no inicia sesión**: es actor del negocio, no del
-sistema. Su ficha vive en `trabajadores` porque entregas y devoluciones de
-herramientas lo referencian (`entregado_a_trabajador_id`).
+Las pruebas de API y de navegador (`tests/`, Python) requieren el backend, el
+frontend y la base corriendo:
 
-## Estado actual
+```bash
+python3 tests/test_login_rbac.py        # login real y menú por rol
+python3 tests/test_hu34_reprogramacion.py
+```
 
-**HU-01 (RF01) está completa**: autenticación con JWT, identificación del rol,
-menú y rutas por rol, y pantalla de gestión de usuarios (crear vinculada a un
-trabajador con rol asignado, bloquear, activar), cubierta por las pruebas de
-navegador de `tests/`.
-
-**HU-02 (RF02) está integrada en su núcleo**: registro de proyectos con
-arquitectura en capas (`POST /api/proyectos`) y listado de proyectos en el
-frontend consumiendo la API real. El formulario de registro (CU-02) y el
-catálogo de clientes quedan para los próximos sprints.
-
-Los demás módulos son marcadores de posición: el menú y las rutas existen, pero
-el contenido llega en los próximos sprints. El tablero muestra datos de
-demostración (`frontend/src/lib/mockData.js`), no datos reales.
-
-**La documentación va adelante del código** (así debe ser: la entrega manda).
-El esquema modela **33 tablas**; el backend expone hoy 3 recursos (`auth`,
-`usuarios`, `proyectos`). Las 6 tablas nuevas de la entrega (`clientes`,
-`ordenes_compra`, `detalles_orden_compra`, `solicitudes_materiales`,
-`detalles_solicitud_materiales`, `solicitudes_herramientas`) no tienen
-endpoints ni pantallas todavía. CU-30 / HU-30 están documentados en
-`docs/reglas-de-negocio/CASOS_DE_USO.md`, pero no existen en el código.
-
-Reglas de negocio aplicadas hoy en la base de datos: RN01, RN02, RN05, RN06,
-RN07, RN11 y RN14 (RN06 en los 4 triggers de inventario; RN01 en el CHECK
-`chk_mat_existencia`). **RN10 y RN12 no están en ninguna capa aún**: requieren
-los servicios de indicadores y de proyectos.
+El flujo de GitHub Actions (`.github/workflows/`) ejecuta las pruebas en cada
+pull request y antes de cada despliegue; solo se despliega con las pruebas en
+verde. La relación historia → prueba está en `docs/trazabilidad.md` (tabla B).
 
 ## Estructura
 
 ```
 SINCOCO/
-├── backend/     # Express + JWT (ESM, en capas): auth, usuarios, proyectos
+├── backend/     # API Express (ESM, en capas): routes, controllers, services, repositories, dtos, entities
+│   └── test/    # pruebas unitarias por historia (node:test)
 ├── frontend/    # React + Vite: interfaz por rol
-├── docs/        # esquema, seeds y reglas-de-negocio/ (HU, casos de uso, directrices)
+├── tests/       # pruebas de API y de navegador (Python)
+├── deploy/      # infraestructura y scripts de despliegue en AWS
+├── docs/        # esquema, seeds, línea base, sprints, trazabilidad y modelos
 ├── specs/       # handoff y decisiones de sesión
-└── tests/       # pruebas de API: login/RBAC, usuarios (CU-01), proyectos (CU-02)
+└── .github/workflows/   # pruebas en PR, migración de base y despliegue
 ```
 
-> El backend canónico es `backend/`. La primera implementación de HU-02
-> (`BACK-END/`, CommonJS, sin autenticación) fue retirada: su funcionalidad
-> vive en `backend/` con más reglas de negocio y pruebas.
+## Documentación
 
-### Documentación
-
-| Archivo | Contenido |
+| Ubicación | Contenido |
 |---|---|
-| `docs/reglas-de-negocio/CASOS_DE_USO.md` | los 30 casos de uso (uno por HU: CU-NN ↔ HU-NN) |
-| `docs/reglas-de-negocio/HU_CRITERIOS_ACEPTACION.md` | las 30 HU con épica, prioridad, estimación y sprint |
-| `docs/reglas-de-negocio/SEGUIMIENTO_HU.md` | espejo rápido del estado en Jira (Jira es la fuente de verdad) |
-| `docs/reglas-de-negocio/ACTORES_DEL_NEGOCIO.md` | los actores del sistema y del negocio |
-| `docs/DOCUMENTACION_SQL.md` | qué guarda cada tabla del esquema |
-| `docs/schema.sql` | dump de la entrega: 33 tablas, 4 triggers, 10 CHECK |
-| `docs/seed_usuarios_prueba.sql` | usuarios de prueba por actor |
-| `docs/seed_proyectos_prueba.sql` | datos de prueba para HU-02 / CU-02 |
-| `docs/seed_materiales_prueba.sql` | catálogo de 34 materiales de construcción y su stock inicial (se carga después de `seed_operaciones_prueba.sql`) |
+| [`docs/linea-base/`](docs/linea-base/README.md) | requerimientos (RF, RNF), reglas de negocio y trazabilidad de la Primera Entrega, con los cambios posteriores |
+| [`docs/sprints/`](docs/sprints/README.md) | calendario, objetivo, historias y evidencia de cada sprint (0 a 4) |
+| [`docs/trazabilidad.md`](docs/trazabilidad.md) | épica → HU → CU → RF → criterios → pruebas → ramas y commits de las 41 historias |
+| [`docs/modelos/`](docs/modelos/README.md) | índice de los diagramas UML por historia y convención de nombres |
+| [`docs/reglas-de-negocio/`](docs/reglas-de-negocio/) | casos de uso, criterios de aceptación, actores, seguimiento y asignaciones por sprint |
+| [`docs/AUTORIA_HISTORIAS.md`](docs/AUTORIA_HISTORIAS.md) | responsable de cada historia según Jira |
+| [`docs/DOCUMENTACION_SQL.md`](docs/DOCUMENTACION_SQL.md) | qué guarda cada tabla del esquema |
+| [`docs/GUIA_UI.md`](docs/GUIA_UI.md) | reglas de interfaz y atajos de teclado |
+| [`docs/RAMA_PROTEGIDA.md`](docs/RAMA_PROTEGIDA.md) | regla de rama y tipos de prueba |
 
-## Pruebas
+## Ramas y commits
 
-Con el backend y el frontend corriendo:
-
-```bash
-python3 tests/test_login_rbac.py     # login real y menú por rol
-python3 tests/test_usuarios_cu01.py  # CU-01: crear, duplicado, bloquear, activar
-python3 tests/test_proyectos_hu02.py # CU-02: registro de proyectos (requiere docs/seed_proyectos_prueba.sql)
-```
-
-Requieren los usuarios sembrados con hash real (`node scripts/seed.js`). El
-build de Vite puede pasar aunque la app esté rota: verificar en navegador, no
-solo con `npm run build`.
+- `main` es la rama integrada y desplegable; el trabajo entra por pull request.
+- Las ramas de historia se nombran `HU-NN_Descripcion`.
+- Los commits y PR citan la historia (`HU-NN` o su clave `AYD-NN` de Jira), de
+  modo que la trazabilidad HU ↔ commit se pueda reconstruir con `git log`.
+- `.mailmap` unifica las identidades de cada integrante en `git shortlog`.
