@@ -178,6 +178,10 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 
 *Figura 21. Materiales → Despachos: aprobación, despacho por solicitud y avisos de diferencias de recepción.*
 
+![Préstamos de herramientas](img/33-bodega-prestamos.png)
+
+*Figura 22. Herramientas → Préstamos: solicitudes por entregar con su estado, proyecto y autorizante.*
+
 ## 4. Mensajes frecuentes
 
 | Mensaje o situación | Qué significa |
