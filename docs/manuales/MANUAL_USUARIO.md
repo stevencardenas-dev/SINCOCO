@@ -192,8 +192,9 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 
 ## 6. Nota sobre las capturas
 
-Las capturas corresponden a la sesión de administrador sobre la versión
-desplegada (30 de noviembre de 2026). No se incluyen pantallas con datos
-personales (*Usuarios*, *Personal*, *Auditoría*) ni los formularios por rol, que
-deben capturarse con la cuenta de cada rol antes de la entrega si se desean en el
-informe.
+Las capturas corresponden a las sesiones de administrador, gerente, maestro de
+obra y encargado de bodega sobre la versión desplegada (30 de noviembre de
+2026). No se incluyen pantallas con datos personales (*Usuarios*, *Personal*,
+*Auditoría*) ni los formularios de registro (nueva solicitud, nuevo proyecto,
+acta de recepción firmada), que conviene capturar antes de la entrega si se
+desean en el informe.
