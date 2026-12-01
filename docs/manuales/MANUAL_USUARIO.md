@@ -182,6 +182,10 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 
 *Figura 22. Herramientas → Préstamos: solicitudes por entregar con su estado, proyecto y autorizante.*
 
+![Formulario de nueva orden de compra](img/34-bodega-nueva-orden.png)
+
+*Figura 23. Compras → Nueva orden: proveedor, proyecto, fecha de entrega estimada, materiales con cantidad y precio unitario; se puede guardar como borrador o enviar a aprobación.*
+
 ## 4. Mensajes frecuentes
 
 | Mensaje o situación | Qué significa |
