@@ -2,14 +2,13 @@
 
 Registro de quién desarrolla cada historia de usuario y diseño de los cuatro
 sprints. El estado real vive en Jira (proyecto **AYD**); este documento es el
-plan de reparto del equipo, verificado contra Jira el **2026-11-19**. El detalle
+plan de reparto del equipo, verificado contra Jira el **2026-11-30**. El detalle
 por historia (estado, responsable, clave Jira) está en `SEGUIMIENTO_HU.md`.
 
 > **Estado del plan.** Sprint 1: **cerrado**, 5 HU en *Listo* (19 pts).
 > Sprint 2: **cerrado**, 12 HU en *Listo* (44 pts).
 > Sprint 3: **cerrado**, 12 HU en *Listo* (48 pts).
-> Sprint 4: **activo** del 9 al 30 de noviembre, 12 HU y 55 pts: 6 en
-> *Documentando* y 6 por hacer. El backlog no tiene HU: las 41 del proyecto ya
+> Sprint 4: **cerrado** el 30 de noviembre, 12 HU en *Listo* (55 pts). El backlog no tiene HU: las 41 del proyecto ya
 > están en algún sprint y solo las 12 épicas quedan fuera.
 
 ## Objetivo de cada sprint
@@ -56,7 +55,7 @@ Fechas tomadas de los sprints de Jira (cada uno dura 3 semanas).
 | Sprint 1 | 2026-09-15 | 2026-10-06 | Cerrado — 5 HU en *Listo* (19 pts) |
 | Sprint 2 | 2026-10-05 | 2026-10-27 | Cerrado — 12 HU en *Listo* (44 pts) |
 | Sprint 3 | 2026-10-20 | 2026-11-10 | Cerrado — 12 HU en *Listo* (48 pts) |
-| Sprint 4 | 2026-11-09 | 2026-11-30 | Activo — 6 en *Documentando*, 6 por hacer (55 pts) |
+| Sprint 4 | 2026-11-09 | 2026-11-30 | Cerrado — 12 HU en *Listo* (55 pts) |
 
 ## Sprint 1 (cerrado)
 
@@ -114,26 +113,26 @@ otros sprints o se reasignaron.
 | Juan Llanos | HU-37 | Registro de mantenimiento y cambio de estado de herramientas | 3 | 6 | Listo |
 | | HU-35 | Reasignación de herramientas en caso de fallo u avería | 3 | | Listo |
 
-## Sprint 4 (activo, 9 – 30 de noviembre, 55 puntos)
+## Sprint 4 (cerrado, 9 – 30 de noviembre, 55 puntos)
 
-Son las 12 HU que hasta el sprint 3 seguían sin sprint. En Jira 6 están en
-*Documentando* y 6 en *Por hacer*; ninguna en *Listo*. Kevin Marín lleva las dos
+Son las 12 HU que hasta el sprint 3 seguían sin sprint. En Jira las 12 están en
+*Listo*. Kevin Marín lleva las dos
 HU más grandes del sprint (dos de 8 puntos).
 
 | Responsable | HU | Historia | Pts | Total | Estado |
 |---|---|---|---|---|---|
-| Kevin Marín | HU-15 | Consolidación automática de costos | 8 | 16 | Documentando |
-| | HU-16 | Dashboard de indicadores de proyectos | 8 | | Por hacer |
-| Alvaro Portillo | HU-25 | Generación y exportación de reportes | 8 | 11 | Documentando |
-| | HU-41 | Calificación de desempeño operacional de proveedores | 3 | | Por hacer |
-| Gian Abril | HU-38 | Congelar o finalizar proyecto | 5 | 10 | Documentando |
-| | HU-39 | Visualización de desviaciones presupuestales en tiempo real | 5 | | Por hacer |
-| Jimmy Bonilla | HU-24 | Alerta de actividades atrasadas y herramientas pendientes | 5 | 8 | Documentando |
-| | HU-32 | Notificación por sobrecosto de servicio externo | 3 | | Por hacer |
-| Angel Vesga | HU-22 | Carga de evidencias de avance | 3 | 6 | Documentando |
-| | HU-40 | Firma digital de acta de recepción de materiales en obra | 3 | | Por hacer |
-| Juan Llanos | HU-06 | Historial de asignaciones de trabajadores | 2 | 4 | Documentando |
-| | HU-27 | Historial de movimientos de herramientas | 2 | | Por hacer |
+| Kevin Marín | HU-15 | Consolidación automática de costos | 8 | 16 | Listo |
+| | HU-16 | Dashboard de indicadores de proyectos | 8 | | Listo |
+| Alvaro Portillo | HU-25 | Generación y exportación de reportes | 8 | 11 | Listo |
+| | HU-41 | Calificación de desempeño operacional de proveedores | 3 | | Listo |
+| Gian Abril | HU-38 | Congelar o finalizar proyecto | 5 | 10 | Listo |
+| | HU-39 | Visualización de desviaciones presupuestales en tiempo real | 5 | | Listo |
+| Jimmy Bonilla | HU-24 | Alerta de actividades atrasadas y herramientas pendientes | 5 | 8 | Listo |
+| | HU-32 | Notificación por sobrecosto de servicio externo | 3 | | Listo |
+| Angel Vesga | HU-22 | Carga de evidencias de avance | 3 | 6 | Listo |
+| | HU-40 | Firma digital de acta de recepción de materiales en obra | 3 | | Listo |
+| Juan Llanos | HU-06 | Historial de asignaciones de trabajadores | 2 | 4 | Listo |
+| | HU-27 | Historial de movimientos de herramientas | 2 | | Listo |
 
 Cambios frente al reparto anterior: **HU-06** y **HU-27** figuran en Jira con
 Juan Llanos (antes Gian Abril y Alvaro Portillo), y **HU-16** con Kevin Marín
@@ -167,7 +166,7 @@ coordinar el orden entre responsables.
 
 ## Pendientes
 
-- Al cerrar el sprint 4 (30 de noviembre) hay que actualizar esta tabla y
-  `SEGUIMIENTO_HU.md` con el estado final.
+- Estado final del sprint 4 registrado el 2026-11-30 en esta tabla y en
+  `SEGUIMIENTO_HU.md`.
 - Ninguna HU queda en el backlog; si se aprueban historias nuevas hay que
   asignarlas a un sprint y a un responsable, con 2 por persona.
