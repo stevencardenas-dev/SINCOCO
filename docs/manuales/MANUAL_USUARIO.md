@@ -127,13 +127,21 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 
 *Figura 12. Solicitudes de herramientas y de materiales (pestañas) con su estado y quién las autorizó.*
 
+![Formulario Nueva solicitud de herramienta](img/36-maestro-nueva-solicitud.png)
+
+*Figura 13. Solicitudes → Nueva solicitud: herramienta disponible, proyecto, trabajador destinatario, fecha requerida, devolución esperada y observaciones. Queda pendiente de aprobación por bodega.*
+
 ![Actas de recepción](img/27-maestro-recepcion.png)
 
-*Figura 13. Movimientos → Recepción: actas pendientes y firmadas de lo despachado por bodega.*
+*Figura 14. Movimientos → Recepción: actas pendientes y firmadas de lo despachado por bodega.*
+
+![Firma del acta de recepción](img/37-maestro-firma-acta.png)
+
+*Figura 15. Movimientos → Recepción → Revisar y firmar: cantidad recibida por material, observaciones y firma. La firma queda con usuario, fecha y hora, y después el acta no admite cambios.*
 
 ![Incidencias del maestro de obra](img/28-maestro-incidencias.png)
 
-*Figura 14. Incidencias de obra: registro y seguimiento hasta su resolución.*
+*Figura 16. Incidencias de obra: registro y seguimiento hasta su resolución.*
 
 ### 3.4 Encargado de bodega
 
@@ -152,43 +160,43 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 
 ![Catálogo de materiales](img/14-materiales.png)
 
-*Figura 15. Catálogo de materiales, con pestañas Catálogo, Almacenes y Despachos.*
+*Figura 17. Catálogo de materiales, con pestañas Catálogo, Almacenes y Despachos.*
 
 ![Catálogo de herramientas](img/15-herramientas.png)
 
-*Figura 16. Herramientas, con pestañas Herramientas, Almacenes y Préstamos.*
+*Figura 18. Herramientas, con pestañas Herramientas, Almacenes y Préstamos.*
 
 ![Movimientos de inventario](img/18-movimientos.png)
 
-*Figura 17. Movimientos: Ingresos, Salidas, Devoluciones, Traslados y Recepción.*
+*Figura 19. Movimientos: Ingresos, Salidas, Devoluciones, Traslados y Recepción.*
 
 ![Alertas](img/17-alertas.png)
 
-*Figura 18. Alertas pendientes de stock, actividades atrasadas y herramientas.*
+*Figura 20. Alertas pendientes de stock, actividades atrasadas y herramientas.*
 
 ![Dashboard de bodega](img/29-bodega-dashboard.png)
 
-*Figura 19. Dashboard del encargado de bodega: alertas de solicitudes, herramientas e incidencias.*
+*Figura 21. Dashboard del encargado de bodega: alertas de solicitudes, herramientas e incidencias.*
 
 ![Órdenes de compra](img/30-bodega-compras.png)
 
-*Figura 20. Compras: órdenes de compra a proveedores con su estado.*
+*Figura 22. Compras: órdenes de compra a proveedores con su estado.*
 
 ![Recepción vista por bodega](img/31-bodega-recepcion.png)
 
-*Figura 21. Recepción vista por bodega: el acta nace al despachar una solicitud aprobada.*
+*Figura 23. Recepción vista por bodega: el acta nace al despachar una solicitud aprobada.*
 
 ![Despachos de materiales](img/32-bodega-despachos.png)
 
-*Figura 22. Materiales → Despachos: aprobación, despacho por solicitud y avisos de diferencias de recepción.*
+*Figura 24. Materiales → Despachos: aprobación, despacho por solicitud y avisos de diferencias de recepción.*
 
 ![Préstamos de herramientas](img/33-bodega-prestamos.png)
 
-*Figura 23. Herramientas → Préstamos: solicitudes por entregar con su estado, proyecto y autorizante.*
+*Figura 25. Herramientas → Préstamos: solicitudes por entregar con su estado, proyecto y autorizante.*
 
 ![Formulario de nueva orden de compra](img/34-bodega-nueva-orden.png)
 
-*Figura 24. Compras → Nueva orden: proveedor, proyecto, fecha de entrega estimada, materiales con cantidad y precio unitario; se puede guardar como borrador o enviar a aprobación.*
+*Figura 26. Compras → Nueva orden: proveedor, proyecto, fecha de entrega estimada, materiales con cantidad y precio unitario; se puede guardar como borrador o enviar a aprobación.*
 
 ## 4. Mensajes frecuentes
 
@@ -212,7 +220,8 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 Las capturas corresponden a las sesiones de administrador, gerente, maestro de
 obra y encargado de bodega sobre la versión desplegada (30 de noviembre de
 2026). No se incluyen pantallas con datos personales (*Usuarios*, *Personal*,
-*Auditoría*). Los formularios de nuevo proyecto y nueva orden de compra se
-capturaron llenos con datos de ejemplo y sin guardar; los campos de cliente y
-responsable se dejaron vacíos para no mostrar datos de personas. Faltan los
-formularios de nueva solicitud y de acta de recepción firmada.
+*Auditoría*). Los formularios de nuevo proyecto, nueva orden de compra, nueva
+solicitud y firma de acta se capturaron llenos con datos de ejemplo y sin
+guardar ni firmar, para no crear registros en producción; los campos de cliente,
+responsable y trabajador destinatario se dejaron vacíos para no mostrar datos de
+personas.
