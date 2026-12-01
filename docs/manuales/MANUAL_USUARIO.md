@@ -77,25 +77,29 @@ que tenga su rol.
 
 *Figura 3. Listado de proyectos en tarjetas, con estado y avance.*
 
+![Formulario Registrar proyecto](img/35-admin-nuevo-proyecto.png)
+
+*Figura 4. Proyectos → Nuevo: código, nombre, cliente, responsable, fechas programadas, ubicación, presupuesto inicial y descripción. El proyecto queda en estado de planificación.*
+
 ![Dashboard del gerente](img/20-gerente-dashboard.png)
 
-*Figura 4. Dashboard del gerente: solo muestra los proyectos que le corresponden.*
+*Figura 5. Dashboard del gerente: solo muestra los proyectos que le corresponden.*
 
 ![Costos por proyecto](img/21-gerente-costos.png)
 
-*Figura 5. Costos por proyecto: presupuesto, costo real y desviación con semáforo (normal o crítica).*
+*Figura 6. Costos por proyecto: presupuesto, costo real y desviación con semáforo (normal o crítica).*
 
 ![Avisos de sobrecosto](img/22-gerente-sobrecosto.png)
 
-*Figura 6. Proveedores y servicios: avisos de sobrecosto pendientes de autorización.*
+*Figura 7. Proveedores y servicios: avisos de sobrecosto pendientes de autorización.*
 
 ![Incidencias de obra](img/23-gerente-incidencias.png)
 
-*Figura 7. Incidencias de obra con severidad y estado, y la acción «Dar seguimiento».*
+*Figura 8. Incidencias de obra con severidad y estado, y la acción «Dar seguimiento».*
 
 ![Reportes](img/19-reportes.png)
 
-*Figura 8. Reportes: filtros y exportación a Excel, PDF o CSV.*
+*Figura 9. Reportes: filtros y exportación a Excel, PDF o CSV.*
 
 ### 3.3 Maestro de obra
 
@@ -113,23 +117,23 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 
 ![Dashboard del maestro de obra](img/24-maestro-dashboard.png)
 
-*Figura 9. Dashboard del maestro de obra: sus proyectos y las alertas que le corresponden.*
+*Figura 10. Dashboard del maestro de obra: sus proyectos y las alertas que le corresponden.*
 
 ![Proyectos del maestro de obra](img/25-maestro-proyectos.png)
 
-*Figura 10. Proyectos: solo ve los proyectos donde está asignado.*
+*Figura 11. Proyectos: solo ve los proyectos donde está asignado.*
 
 ![Solicitudes del maestro de obra](img/26-maestro-solicitudes.png)
 
-*Figura 11. Solicitudes de herramientas y de materiales (pestañas) con su estado y quién las autorizó.*
+*Figura 12. Solicitudes de herramientas y de materiales (pestañas) con su estado y quién las autorizó.*
 
 ![Actas de recepción](img/27-maestro-recepcion.png)
 
-*Figura 12. Movimientos → Recepción: actas pendientes y firmadas de lo despachado por bodega.*
+*Figura 13. Movimientos → Recepción: actas pendientes y firmadas de lo despachado por bodega.*
 
 ![Incidencias del maestro de obra](img/28-maestro-incidencias.png)
 
-*Figura 13. Incidencias de obra: registro y seguimiento hasta su resolución.*
+*Figura 14. Incidencias de obra: registro y seguimiento hasta su resolución.*
 
 ### 3.4 Encargado de bodega
 
@@ -148,43 +152,43 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 
 ![Catálogo de materiales](img/14-materiales.png)
 
-*Figura 14. Catálogo de materiales, con pestañas Catálogo, Almacenes y Despachos.*
+*Figura 15. Catálogo de materiales, con pestañas Catálogo, Almacenes y Despachos.*
 
 ![Catálogo de herramientas](img/15-herramientas.png)
 
-*Figura 15. Herramientas, con pestañas Herramientas, Almacenes y Préstamos.*
+*Figura 16. Herramientas, con pestañas Herramientas, Almacenes y Préstamos.*
 
 ![Movimientos de inventario](img/18-movimientos.png)
 
-*Figura 16. Movimientos: Ingresos, Salidas, Devoluciones, Traslados y Recepción.*
+*Figura 17. Movimientos: Ingresos, Salidas, Devoluciones, Traslados y Recepción.*
 
 ![Alertas](img/17-alertas.png)
 
-*Figura 17. Alertas pendientes de stock, actividades atrasadas y herramientas.*
+*Figura 18. Alertas pendientes de stock, actividades atrasadas y herramientas.*
 
 ![Dashboard de bodega](img/29-bodega-dashboard.png)
 
-*Figura 18. Dashboard del encargado de bodega: alertas de solicitudes, herramientas e incidencias.*
+*Figura 19. Dashboard del encargado de bodega: alertas de solicitudes, herramientas e incidencias.*
 
 ![Órdenes de compra](img/30-bodega-compras.png)
 
-*Figura 19. Compras: órdenes de compra a proveedores con su estado.*
+*Figura 20. Compras: órdenes de compra a proveedores con su estado.*
 
 ![Recepción vista por bodega](img/31-bodega-recepcion.png)
 
-*Figura 20. Recepción vista por bodega: el acta nace al despachar una solicitud aprobada.*
+*Figura 21. Recepción vista por bodega: el acta nace al despachar una solicitud aprobada.*
 
 ![Despachos de materiales](img/32-bodega-despachos.png)
 
-*Figura 21. Materiales → Despachos: aprobación, despacho por solicitud y avisos de diferencias de recepción.*
+*Figura 22. Materiales → Despachos: aprobación, despacho por solicitud y avisos de diferencias de recepción.*
 
 ![Préstamos de herramientas](img/33-bodega-prestamos.png)
 
-*Figura 22. Herramientas → Préstamos: solicitudes por entregar con su estado, proyecto y autorizante.*
+*Figura 23. Herramientas → Préstamos: solicitudes por entregar con su estado, proyecto y autorizante.*
 
 ![Formulario de nueva orden de compra](img/34-bodega-nueva-orden.png)
 
-*Figura 23. Compras → Nueva orden: proveedor, proyecto, fecha de entrega estimada, materiales con cantidad y precio unitario; se puede guardar como borrador o enviar a aprobación.*
+*Figura 24. Compras → Nueva orden: proveedor, proyecto, fecha de entrega estimada, materiales con cantidad y precio unitario; se puede guardar como borrador o enviar a aprobación.*
 
 ## 4. Mensajes frecuentes
 
@@ -208,6 +212,7 @@ Su menú incluye Dashboard, Proyectos (solo los que tiene asignados), Herramient
 Las capturas corresponden a las sesiones de administrador, gerente, maestro de
 obra y encargado de bodega sobre la versión desplegada (30 de noviembre de
 2026). No se incluyen pantallas con datos personales (*Usuarios*, *Personal*,
-*Auditoría*) ni los formularios de registro (nueva solicitud, nuevo proyecto,
-acta de recepción firmada), que conviene capturar antes de la entrega si se
-desean en el informe.
+*Auditoría*). Los formularios de nuevo proyecto y nueva orden de compra se
+capturaron llenos con datos de ejemplo y sin guardar; los campos de cliente y
+responsable se dejaron vacíos para no mostrar datos de personas. Faltan los
+formularios de nueva solicitud y de acta de recepción firmada.
