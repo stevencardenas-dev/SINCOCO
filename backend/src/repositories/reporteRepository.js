@@ -142,6 +142,25 @@ export const servicios = (filtros) =>
     filtros, 'x.fecha_inicio', 'pv.id', 'x.fecha_inicio, x.id',
   )
 
+/**
+ * HU-09: devoluciones de materiales que volvieron aptas al almacén. Se valorizan con
+ * el costo unitario con que se devolvieron y son las que HU-15 descuenta del costo
+ * de materiales; las no aptas se registran, pero no reducen el costo.
+ */
+export async function devoluciones(filtros) {
+  const c = condiciones(filtros, 'dv.fecha_devolucion', 'dv.material_id')
+  const [rows] = await pool.query(
+    `SELECT p.codigo AS proyecto_codigo, p.nombre AS proyecto,
+            ROUND(SUM(dv.cantidad * dv.costo_unitario), 2) AS monto, COUNT(*) AS lineas
+       FROM devoluciones_materiales dv
+       JOIN proyectos p ON p.id = dv.proyecto_id
+      WHERE dv.apto = 1 ${c.sql}
+      GROUP BY p.codigo, p.nombre`,
+    c.params,
+  )
+  return rows
+}
+
 /** Último corte de cada proyecto dentro del rango: sumar todos los cortes duplicaría el costo. */
 export async function costos(filtros) {
   const rango = condiciones({ desde: filtros.desde, hasta: filtros.hasta }, 'c2.consolidado_en')

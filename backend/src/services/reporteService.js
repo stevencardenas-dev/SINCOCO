@@ -30,7 +30,28 @@ const DEFINICIONES = {
       col('cantidad', 'Cantidad', 'numero'), col('costo_unitario', 'Costo unit.', 'pesos'), col('monto', 'Total', 'pesos'),
       col('almacen', 'Almacén'), col('despacho', 'Despachó'), col('recibio', 'Recibió'),
     ],
-    resumen: (f) => [dato('Costo total', sumar(f, 'monto'), 'pesos'), dato('Líneas despachadas', f.length), dato('Materiales distintos', distintos(f, 'material'))],
+    // HU-09: las devoluciones aptas vuelven al almacén y se descuentan del costo de
+    // materiales con el mismo criterio de HU-15 (por proyecto y sin quedar en negativo).
+    resumen: (f, { devoluciones = [] } = {}) => {
+      const despachado = sumar(f, 'monto')
+      const devuelto = devoluciones.reduce((s, d) => s + Number(d.monto ?? 0), 0)
+      const despachadoPorProyecto = new Map()
+      for (const fila of f) {
+        despachadoPorProyecto.set(fila.proyecto_codigo, (despachadoPorProyecto.get(fila.proyecto_codigo) ?? 0) + Number(fila.monto ?? 0))
+      }
+      const devueltoPorProyecto = new Map(devoluciones.map((d) => [d.proyecto_codigo, Number(d.monto ?? 0)]))
+      const neto = [...despachadoPorProyecto].reduce(
+        (s, [codigo, bruto]) => s + Math.max(bruto - (devueltoPorProyecto.get(codigo) ?? 0), 0),
+        0,
+      )
+      return [
+        dato('Costo total despachado', despachado, 'pesos'),
+        dato('Devoluciones aptas (se descuentan)', devuelto, 'pesos'),
+        dato('Costo neto de materiales', neto, 'pesos'),
+        dato('Líneas despachadas', f.length),
+        dato('Materiales distintos', distintos(f, 'material')),
+      ]
+    },
   },
   HERRAMIENTAS: {
     etiqueta: 'Préstamos de herramientas',
@@ -153,6 +174,11 @@ export async function generar(filtrosEntrada = {}, usuario = null) {
     : null
   const cuenta = usuario?.id ? await usuarioRepository.findById(usuario.id) : null
   const grupos = agrupar(filas, definicion.total)
+  // HU-09: el reporte de materiales muestra devoluciones y costo neto, para que el
+  // total despachado no se lea como si todo se hubiera consumido en obra.
+  const devoluciones = filtros.tipo === 'MATERIALES'
+    ? await repo.devoluciones(alcance && !alcance.total ? { ...filtros, alcance } : filtros)
+    : []
 
   return {
     filtros: {
@@ -165,7 +191,7 @@ export async function generar(filtrosEntrada = {}, usuario = null) {
     columnas: definicion.columnas,
     filas,
     grupos,
-    resumen: [...definicion.resumen(filas), dato('Proyectos incluidos', grupos.length)],
+    resumen: [...definicion.resumen(filas, { devoluciones }), dato('Proyectos incluidos', grupos.length)],
     totales: {
       filas: filas.length,
       cantidad: sumar(filas, 'cantidad'),
@@ -285,9 +311,10 @@ export function aHtml(reporte, { imprimir = true } = {}) {
       const filas = g.filas
         .map((f) => `<tr>${reporte.columnas.map((c) => `<td${clase(c.formato)}>${esc(legible(f[c.clave], c.formato))}</td>`).join('')}</tr>`)
         .join('\n')
+      const etiquetaSubtotal = reporte.filtros.tipo === 'MATERIALES' ? 'Subtotal despachado' : 'Subtotal'
       const subtotal = g.subtotal === null || indiceTotal < 0
         ? `<tr class="sub"><td colspan="${reporte.columnas.length}">${g.filas.length} registro(s)</td></tr>`
-        : `<tr class="sub"><td colspan="${indiceTotal}">Subtotal (${g.filas.length} registro(s))</td><td class="num">${pesos(g.subtotal)}</td>${
+        : `<tr class="sub"><td colspan="${indiceTotal}">${etiquetaSubtotal} (${g.filas.length} registro(s))</td><td class="num">${pesos(g.subtotal)}</td>${
             reporte.columnas.length - indiceTotal - 1 > 0 ? `<td colspan="${reporte.columnas.length - indiceTotal - 1}"></td>` : ''
           }</tr>`
       return `<h2>${esc(g.codigo)} · ${esc(g.nombre)}</h2>\n<table>${cabecera}<tbody>${filas}${subtotal}</tbody></table>`
@@ -296,8 +323,9 @@ export function aHtml(reporte, { imprimir = true } = {}) {
   const resumen = reporte.resumen
     .map((r) => `<div class="dato"><span>${esc(r.etiqueta)}</span><strong>${esc(legible(r.valor, r.formato))}</strong></div>`)
     .join('')
+  // En materiales el total de la tabla es lo despachado, no lo consumido: el neto va en el resumen.
   const total = indiceTotal >= 0 && reporte.filas.length
-    ? `<p class="total"><span>TOTAL GENERAL</span><span>${pesos(reporte.totales.monto)}</span></p>`
+    ? `<p class="total"><span>${reporte.filtros.tipo === 'MATERIALES' ? 'TOTAL DESPACHADO' : 'TOTAL GENERAL'}</span><span>${pesos(reporte.totales.monto)}</span></p>`
     : ''
   return `<!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Reporte ${esc(reporte.filtros.etiquetaTipo)}</title>

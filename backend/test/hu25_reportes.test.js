@@ -9,6 +9,7 @@ const filas = {
     { fecha: '2026-11-10', proyecto_codigo: 'SEED-P01', proyecto: 'Los Álamos', detalle: 'Costo real · desviación -4.92%', cantidad: 1, monto: '950.75' },
   ],
   MATERIALES: [],
+  DEVOLUCIONES: [],
   SERVICIOS: [
     { fecha: '2026-11-05', proyecto_codigo: 'SEED-P02', proyecto: 'Plaza Norte', detalle: 'Flete · FINALIZADO', cantidad: 1, monto: 1200000 },
   ],
@@ -22,6 +23,7 @@ mock.module('../src/repositories/reporteRepository.js', {
     recursos: async () => [{ id: 7, nombre: 'CEM-01 · Cemento gris' }],
     herramientas: async (f) => (llamadas.push(['HERRAMIENTAS', f]), []),
     materiales: async (f) => (llamadas.push(['MATERIALES', f]), filas.MATERIALES),
+    devoluciones: async (f) => (llamadas.push(['DEVOLUCIONES', f]), filas.DEVOLUCIONES),
     servicios: async (f) => (llamadas.push(['SERVICIOS', f]), filas.SERVICIOS),
     personal: async (f) => (llamadas.push(['PERSONAL', f]), filas.PERSONAL),
     costos: async (f) => (llamadas.push(['COSTOS', f]), filas.COSTOS),
@@ -71,6 +73,22 @@ describe('generar', () => {
   test('sin datos los totales quedan en cero', async () => {
     const r = await generar({ tipo: 'MATERIALES' })
     assert.deepEqual(r.totales, { filas: 0, cantidad: 0, monto: 0 })
+  })
+
+  test('materiales descuenta del costo total las devoluciones aptas', async () => {
+    filas.MATERIALES = [
+      { proyecto_codigo: 'SEED-P01', proyecto: 'Los Álamos', monto: '1753000', recurso: 2 },
+      { proyecto_codigo: 'SEED-P02', proyecto: 'Plaza Norte', monto: '100000', recurso: 2 },
+    ]
+    filas.DEVOLUCIONES = [{ proyecto_codigo: 'SEED-P01', monto: '500000' }]
+    const r = await generar({ tipo: 'MATERIALES' })
+    const valor = (etiqueta) => r.resumen.find((x) => x.etiqueta === etiqueta).valor
+    assert.equal(valor('Costo total despachado'), 1853000)
+    assert.equal(valor('Devoluciones aptas (se descuentan)'), 500000)
+    assert.equal(valor('Costo neto de materiales'), 1353000)
+    assert.ok(llamadas.some(([tipo]) => tipo === 'DEVOLUCIONES'))
+    filas.MATERIALES = []
+    filas.DEVOLUCIONES = []
   })
 })
 
