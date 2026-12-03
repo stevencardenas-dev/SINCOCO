@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar.jsx'
 import Topbar from './Topbar.jsx'
+import { useAtajoBusqueda } from '../hooks/useAtajoBusqueda.js'
 
 export default function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -14,6 +15,10 @@ export default function Layout() {
       try { localStorage.setItem('sidebar-collapsed', c ? '0' : '1') } catch { /* sin storage */ }
       return !c
     })
+
+  // Atajo B: lleva el foco a la búsqueda del módulo abierto (Ctrl/Cmd + B es
+  // del sidebar, así que este atajo va sin modificador).
+  useAtajoBusqueda('b')
 
   // Ctrl/Cmd + B retrae o expande el sidebar.
   useEffect(() => {

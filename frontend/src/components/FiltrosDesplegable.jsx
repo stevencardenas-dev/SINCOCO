@@ -195,7 +195,13 @@ export default function FiltrosDesplegable({
               className:
                 'w-full min-w-0 bg-transparent text-sm text-slate-800 placeholder-slate-400 outline-none [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden',
               'aria-label': etiquetaBuscador ?? buscador.props.placeholder ?? 'Buscar',
+              'aria-keyshortcuts': 'B',
+              title: 'Buscar en este módulo (B)',
             })}
+            {/* Atajo B: con el campo vacío se anuncia la tecla; con texto deja el sitio al ✕. */}
+            {texto === '' && (
+              <kbd className="hidden shrink-0 rounded border border-slate-300 bg-white px-1.5 font-sans text-2xs font-bold text-slate-400 sm:inline">B</kbd>
+            )}
             {texto !== '' && (
               <button
                 type="button"

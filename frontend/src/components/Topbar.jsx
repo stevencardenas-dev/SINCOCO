@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowRightOnRectangleIcon, Bars3Icon, MagnifyingGlassIcon } from '@heroicons/react/24/outline'
 import { useAuth } from '../context/AuthContext.jsx'
+import { useAtajoBusqueda } from '../hooks/useAtajoBusqueda.js'
 import logoUfps from '../assets/ufps-ingenieria-sistemas.png'
 
 const TITLES = {
@@ -12,7 +13,6 @@ const TITLES = {
   '/herramientas': 'Herramientas',
   '/alertas': 'Alertas de inventario',
   '/proveedores': 'Proveedores y servicios',
-  '/compras': 'Compras',
   '/incidencias': 'Incidencias de obra',
   '/costos': 'Consolidación de costos',
   '/reportes': 'Reportes',
@@ -41,6 +41,10 @@ export default function Topbar({ onMenuClick }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
   const [busqueda, setBusqueda] = useState('')
+  const buscadorRef = useRef(null)
+
+  // Atajo K: lleva el foco a la búsqueda de la barra superior.
+  useAtajoBusqueda('k', { ref: buscadorRef })
 
   const title = TITLES[pathname] ?? 'SINCOCO'
 
@@ -78,13 +82,21 @@ export default function Topbar({ onMenuClick }) {
             <form onSubmit={buscar} className="relative hidden md:block">
               <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
+                ref={buscadorRef}
                 type="search"
                 value={busqueda}
                 onChange={(e) => setBusqueda(e.target.value)}
                 placeholder="Buscar proyecto…"
                 aria-label="Buscar proyecto"
-                className="w-64 rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm outline-none transition focus:border-accent-400 focus:bg-white focus:ring-2 focus:ring-accent-400/40"
+                aria-keyshortcuts="K"
+                title="Buscar proyecto (K)"
+                className="w-64 rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-9 text-sm outline-none transition focus:border-accent-400 focus:bg-white focus:ring-2 focus:ring-accent-400/40"
               />
+              {busqueda === '' && (
+                <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-slate-300 bg-white px-1.5 font-sans text-2xs font-bold text-slate-400">
+                  K
+                </kbd>
+              )}
             </form>
           )}
 
