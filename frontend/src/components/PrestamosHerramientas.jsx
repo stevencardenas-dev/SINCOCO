@@ -5,6 +5,8 @@ import { ArrowUturnLeftIcon, CalendarDaysIcon, ExclamationTriangleIcon, Informat
 import Modal from './Modal.jsx'
 import ModalFormulario from './ModalFormulario.jsx'
 import TablaSolicitudes from './TablaSolicitudes.jsx'
+import Paginacion from './Paginacion.jsx'
+import { usePaginacion } from '../hooks/usePaginacion.js'
 import { useAuth } from '../context/AuthContext.jsx'
 import BotonActualizar from './BotonActualizar.jsx'
 import AlertaFormulario from './AlertaFormulario.jsx'
@@ -18,9 +20,10 @@ import { mensajeError } from '../lib/errores'
 import SelectBuscable from './SelectBuscable.jsx'
 
 /**
- * HU-11 panel de préstamos para bodega (pestaña de Herramientas).
- * Muestra primero las solicitudes de los maestros de obra que esperan entrega
- * (pendientes y aprobadas) y debajo los préstamos registrados.
+ * HU-11 panel de préstamos para bodega (pestañas de Herramientas).
+ * `vista="prestamos"` lista las solicitudes de los maestros de obra que esperan
+ * aprobación y entrega; `vista="entregados"` lista los préstamos ya registrados
+ * (con su devolución). Cada vista es una sola tabla, no dos en la misma sección.
  */
 const ESTADOS_PRESTAMO = {
   ACTIVO: 'bg-sky-50 text-sky-700 ring-sky-200',
@@ -74,7 +77,8 @@ const Nota = ({ children, aviso = false }) => (
   </p>
 )
 
-export default function PrestamosHerramientas({ pestanas }) {
+export default function PrestamosHerramientas({ pestanas, vista = 'prestamos' }) {
+  const verSolicitudes = vista !== 'entregados'
   const { puede } = useAuth()
   const puedeResolver = puede('solicitudes_herramientas.resolver')
   const puedeEntregar = puede('prestamos_herramientas.crear')
@@ -95,6 +99,8 @@ export default function PrestamosHerramientas({ pestanas }) {
   const [porEntregarSol, setPorEntregarSol] = useState(null)
   const [entrega, setEntrega] = useState({ fecha_estimada_devolucion: '', observaciones: '' })
   const [errorEntrega, setErrorEntrega] = useState('')
+  const [guardandoEntrega, setGuardandoEntrega] = useState(false)
+  const [avisoEntrega, setAvisoEntrega] = useState('')
   const [porRechazar, setPorRechazar] = useState(null)
   const [motivo, setMotivo] = useState('')
   const [errorRechazo, setErrorRechazo] = useState('')
@@ -102,6 +108,7 @@ export default function PrestamosHerramientas({ pestanas }) {
   const pre = useRecurso(() => prestamosHerramientasApi.listar(), [], { mensaje: 'No se pudieron cargar los préstamos.' })
 
   const porEntregar = (sol.datos ?? []).filter((s) => s.estado === 'PENDIENTE' || s.estado === 'APROBADA')
+  const paginacionEntrega = usePaginacion(porEntregar)
   const recargar = () => Promise.all([sol.recargar(), pre.recargar()])
 
   const VIGENTES = ['ACTIVO', 'ATRASADO', 'CON_NOVEDAD']
@@ -187,12 +194,16 @@ export default function PrestamosHerramientas({ pestanas }) {
   const entregar = async () => {
     if (!entrega.fecha_estimada_devolucion) return setErrorEntrega('La fecha estimada de devolución es obligatoria.')
     const s = porEntregarSol
+    setGuardandoEntrega(true)
     try {
       await prestamosHerramientasApi.entregar({ solicitud_id: s.id, ...entrega, observaciones: entrega.observaciones.trim() })
       setPorEntregarSol(null)
       await recargar()
+      setAvisoEntrega(`Entrega registrada: ${s.herramienta} (${s.codigo_serial}) quedó prestada a ${s.trabajador} con devolución estimada el ${fmtFecha(entrega.fecha_estimada_devolucion)}. El préstamo quedó registrado en la pestaña Entregados.`)
     } catch (e) {
       setErrorEntrega(mensajeError(e, 'No se pudo registrar la entrega.'))
+    } finally {
+      setGuardandoEntrega(false)
     }
   }
 
@@ -217,10 +228,16 @@ export default function PrestamosHerramientas({ pestanas }) {
 
   return (
     <div className="space-y-6">
-      <PageHeader accion={<BotonActualizar onClick={recargar} />} title="Herramientas" subtitle="Préstamos de herramientas y solicitudes por entregar" />
+      <PageHeader
+        accion={<BotonActualizar onClick={recargar} />}
+        title="Herramientas"
+        subtitle={verSolicitudes
+          ? 'Solicitudes de herramienta: aprobar y entregar al trabajador'
+          : 'Préstamos entregados, con su devolución y su estado'}
+      />
       {pestanas}
 
-      {(sol.error || pre.error) && <AlertaFormulario mensaje={sol.error || pre.error} />}
+      {(verSolicitudes ? sol.error : pre.error) && <AlertaFormulario mensaje={verSolicitudes ? sol.error : pre.error} />}
       {sol.aviso && <AlertaFormulario tipo="aviso" mensaje={sol.aviso} />}
       {avisoAveria && (
         <div ref={avisoAveriaRef} className="space-y-2">
@@ -232,22 +249,30 @@ export default function PrestamosHerramientas({ pestanas }) {
         </div>
       )}
       {avisoDevolucion && <AlertaFormulario tipo="aviso" mensaje={avisoDevolucion} />}
+      {avisoEntrega && <AlertaFormulario tipo="aviso" mensaje={avisoEntrega} />}
 
-      <section className="card overflow-hidden">
+      {verSolicitudes && <section className="card overflow-hidden">
         <h2 className="border-b border-slate-100 px-5 py-3 text-sm font-semibold text-slate-800">
           Solicitudes por entregar {sol.datos && <span className="font-normal text-slate-500">({porEntregar.length})</span>}
         </h2>
         {sol.datos === null ? (
           <Cargando />
         ) : porEntregar.length === 0 ? (
-          <p className="px-5 py-6 text-sm text-slate-500">No hay solicitudes pendientes ni aprobadas.</p>
+          <p className="px-5 py-6 text-sm text-slate-500">
+            No hay solicitudes pendientes ni aprobadas. Las herramientas entregadas quedan en la pestaña <strong className="font-semibold text-slate-700">Entregados</strong>.
+          </p>
         ) : (
-          <TablaSolicitudes filas={porEntregar} acciones={acciones} />
+          <>
+            <TablaSolicitudes filas={paginacionEntrega.visibles} acciones={acciones} />
+            <Paginacion paginacion={paginacionEntrega} />
+          </>
         )}
-      </section>
+      </section>}
 
-      <section className="card overflow-hidden">
-        <h2 className="border-b border-slate-100 px-5 py-3 text-sm font-semibold text-slate-800">Préstamos</h2>
+      {!verSolicitudes && <section className="card overflow-hidden">
+        <h2 className="border-b border-slate-100 px-5 py-3 text-sm font-semibold text-slate-800">
+          Préstamos entregados {pre.datos && <span className="font-normal text-slate-500">({pre.datos.length})</span>}
+        </h2>
         {pre.datos === null ? (
           <Cargando />
         ) : pre.datos.length === 0 ? (
@@ -291,26 +316,25 @@ export default function PrestamosHerramientas({ pestanas }) {
             ]}
           />
         )}
-      </section>
+      </section>}
 
-      <Modal abierto={porEntregarSol !== null} titulo="Entregar herramienta" onCerrar={() => setPorEntregarSol(null)} ancho="max-w-md">
-        {porEntregarSol && (
-          <p className="mb-4 text-sm text-slate-600">
-            {porEntregarSol.herramienta} ({porEntregarSol.codigo_serial}) → {porEntregarSol.trabajador}
-          </p>
-        )}
-        <label htmlFor="pe-fecha" className="label">Fecha estimada de devolución</label>
-        <input id="pe-fecha" type="date" className="input" value={entrega.fecha_estimada_devolucion}
-          onChange={(e) => { setEntrega({ ...entrega, fecha_estimada_devolucion: e.target.value }); setErrorEntrega('') }} />
-        <label htmlFor="pe-obs" className="label mt-4">Observaciones</label>
-        <textarea id="pe-obs" className="input" rows={3} maxLength={500} value={entrega.observaciones}
-          onChange={(e) => setEntrega({ ...entrega, observaciones: e.target.value })} />
-        {errorEntrega && <p role="alert" className="mt-2 text-xs font-medium text-red-600">{errorEntrega}</p>}
-        <div className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4">
-          <button type="button" className="btn-primary" onClick={entregar}>Registrar entrega</button>
-          <button type="button" className="btn-ghost" onClick={() => setPorEntregarSol(null)}>Cancelar</button>
+      {/* HU-30: entrega de una solicitud aprobada (mismo panel lateral que devolución y avería). */}
+      <ModalFormulario abierto={porEntregarSol !== null} titulo="Entregar herramienta" subtitulo="Solicitud de herramienta aprobada"
+        onCerrar={() => !guardandoEntrega && setPorEntregarSol(null)} onGuardar={(e) => { e.preventDefault(); entregar() }}
+        guardando={guardandoEntrega} error={errorEntrega} textoGuardar="Registrar entrega" textoGuardando="Registrando…" espaciado="space-y-4">
+        {porEntregarSol && <ResumenPrestamo prestamo={porEntregarSol} />}
+        <div>
+          <label htmlFor="pe-fecha" className="label">Fecha estimada de devolución</label>
+          <input id="pe-fecha" type="date" className="input" required value={entrega.fecha_estimada_devolucion}
+            onChange={(e) => { setEntrega({ ...entrega, fecha_estimada_devolucion: e.target.value }); setErrorEntrega('') }} />
         </div>
-      </Modal>
+        <div>
+          <label htmlFor="pe-obs" className="label">Observaciones</label>
+          <textarea id="pe-obs" className="input" rows={3} maxLength={500} value={entrega.observaciones}
+            onChange={(e) => setEntrega({ ...entrega, observaciones: e.target.value })} />
+        </div>
+        <Nota>Al registrar la entrega, la herramienta queda prestada a nombre del trabajador y sale de las disponibles.</Nota>
+      </ModalFormulario>
 
       {/* HU-12: devolución de una herramienta prestada (panel lateral). */}
       <ModalFormulario abierto={devolucion !== null} titulo="Registrar devolución" subtitulo="Préstamo de herramienta"

@@ -29,7 +29,7 @@ import PrestamosHerramientas from '../components/PrestamosHerramientas.jsx'
 import HistorialHerramienta from '../components/HistorialHerramienta.jsx'
 import SelectBuscable from '../components/SelectBuscable.jsx'
 import Pestanas from '../components/Pestanas.jsx'
-import { BuildingStorefrontIcon, ClipboardDocumentListIcon } from '@heroicons/react/24/outline'
+import { BuildingStorefrontIcon, ClipboardDocumentCheckIcon, ClipboardDocumentListIcon } from '@heroicons/react/24/outline'
 
 /**
  * HU-10 (CU-10): catálogo de herramientas con su estado operativo y su
@@ -752,13 +752,20 @@ function CatalogoHerramientas({ pestanas }) {
   )
 }
 
-const ICONOS_TAB = { herramientas: WrenchScrewdriverIcon, almacenes: BuildingStorefrontIcon, prestamos: ClipboardDocumentListIcon }
+const ICONOS_TAB = {
+  herramientas: WrenchScrewdriverIcon,
+  almacenes: BuildingStorefrontIcon,
+  prestamos: ClipboardDocumentListIcon,
+  entregados: ClipboardDocumentCheckIcon,
+}
 
 const TABS = [
   { id: 'herramientas', label: 'Herramientas' },
   { id: 'almacenes', label: 'Almacenes' },
-  // HU-11: solo quien tenga el permiso (bodega y administrador).
+  // HU-11 y HU-30: solo quien tenga el permiso (bodega y administrador). Una
+  // pestaña para lo que falta entregar y otra para lo ya entregado.
   { id: 'prestamos', label: 'Préstamos', permiso: 'prestamos_herramientas.listar' },
+  { id: 'entregados', label: 'Entregados', permiso: 'prestamos_herramientas.listar' },
 ]
 
 export default function Herramientas() {
@@ -770,7 +777,9 @@ export default function Herramientas() {
     <Pestanas tabs={tabs.map((t) => ({ ...t, icono: ICONOS_TAB[t.id] }))} activo={tab} onCambiar={setTab} />
   )
 
-  if (tab === 'prestamos' && puede('prestamos_herramientas.listar')) return <PrestamosHerramientas pestanas={pestanas} />
+  if ((tab === 'prestamos' || tab === 'entregados') && puede('prestamos_herramientas.listar')) {
+    return <PrestamosHerramientas pestanas={pestanas} vista={tab} />
+  }
   return tab === 'almacenes' ? (
     <AlmacenesGestion pestanas={pestanas} />
   ) : (
