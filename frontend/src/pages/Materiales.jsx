@@ -1,5 +1,5 @@
 import IconoCargando from '../components/IconoCargando.jsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowUturnLeftIcon,
   BuildingStorefrontIcon,
@@ -54,6 +54,14 @@ const SIN_FILTROS = { buscar: '', categoria_id: '', almacen_id: '', bajo_minimo:
 
 const cantidad = (n) => new Intl.NumberFormat('es-CO', { maximumFractionDigits: 2 }).format(Number(n ?? 0))
 
+// Búsqueda del inventario: ignora mayúsculas y tildes, como la colación de la base.
+const normalizar = (texto) =>
+  String(texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+
 const TABS = [
   { id: 'catalogo', label: 'Catálogo', icono: CubeIcon },
   { id: 'almacenes', label: 'Almacenes', icono: BuildingStorefrontIcon },
@@ -80,6 +88,8 @@ export default function Materiales() {
 function InventarioPorAlmacen({ pestanas }) {
   const [almacenes, setAlmacenes] = useState([])
   const [almacenId, setAlmacenId] = useState('')
+  // Búsqueda por nombre o código dentro del almacén elegido.
+  const [buscar, setBuscar] = useState('')
   const [errorAlmacenes, setErrorAlmacenes] = useState('')
 
   useEffect(() => {
@@ -105,6 +115,13 @@ function InventarioPorAlmacen({ pestanas }) {
   )
 
   const almacen = almacenes.find((a) => String(a.id) === String(almacenId))
+  // La búsqueda se filtra en el navegador: el inventario de un almacén es corto y así
+  // no se vacía la tabla ni se pide de nuevo en cada tecla.
+  const visibles = useMemo(() => {
+    const t = normalizar(buscar)
+    if (!t) return materiales ?? []
+    return (materiales ?? []).filter((m) => normalizar(m.descripcion).includes(t) || normalizar(m.codigo).includes(t))
+  }, [materiales, buscar])
 
   return (
     <div className="space-y-6">
@@ -125,10 +142,18 @@ function InventarioPorAlmacen({ pestanas }) {
         titulo="Filtrar inventario"
         resumen={
           almacen
-            ? `${almacen.codigo}${almacen.ubicacion ? ` · ${almacen.ubicacion}` : ''}${Number(almacen.es_central) === 1 ? ' · Almacén central' : ''}${materiales !== null ? ` · ${materiales.length} ${materiales.length === 1 ? 'material' : 'materiales'} con existencia` : ''}`
+            ? `${almacen.codigo}${almacen.ubicacion ? ` · ${almacen.ubicacion}` : ''}${Number(almacen.es_central) === 1 ? ' · Almacén central' : ''}${materiales !== null ? ` · ${materiales.length} ${materiales.length === 1 ? 'material' : 'materiales'} ${buscar ? 'que coinciden' : 'con existencia'}` : ''}`
             : 'Elija un almacén para ver su inventario.'
         }
       >
+        {/* El buscador se muestra en la barra superior (FiltrosDesplegable lo saca del panel). */}
+        <input
+          type="search"
+          placeholder="Buscar material por nombre o código…"
+          aria-label="Buscar material"
+          value={buscar}
+          onChange={(e) => setBuscar(e.target.value)}
+        />
         <div>
           <label htmlFor="inv-almacen" className="label">
             Almacén
@@ -155,26 +180,32 @@ function InventarioPorAlmacen({ pestanas }) {
         </div>
       )}
 
-      {materiales !== null && materiales.length === 0 && !error && (
+      {materiales !== null && visibles.length === 0 && !error && (
         <div className="card flex flex-col items-center gap-2 px-6 py-16 text-center">
           <CubeIcon className="h-10 w-10 text-slate-300" />
           <p className="text-sm font-semibold text-slate-700">
-            {almacenId ? 'Este almacén no tiene materiales con existencia' : 'Elija un almacén para ver su inventario'}
+            {!almacenId
+              ? 'Elija un almacén para ver su inventario'
+              : materiales.length === 0
+                ? 'Este almacén no tiene materiales con existencia'
+                : `Ningún material coincide con «${buscar}»`}
           </p>
           <p className="text-xs text-slate-500">
-            {almacenId
-              ? 'Registre una entrada de inventario o elija otro almacén.'
-              : 'Pulse F para abrir los filtros y seleccione el almacén.'}
+            {!almacenId
+              ? 'Pulse F para abrir los filtros y seleccione el almacén.'
+              : materiales.length === 0
+                ? 'Registre una entrada de inventario o elija otro almacén.'
+                : 'Pruebe con otro nombre o código, o borre la búsqueda.'}
           </p>
         </div>
       )}
 
-      {materiales !== null && materiales.length > 0 && (
+      {materiales !== null && visibles.length > 0 && (
         <div className="card overflow-hidden">
           <TablaFicha
             paginar
-            clavePagina={almacenId}
-            filas={materiales}
+            clavePagina={`${almacenId}|${buscar}`}
+            filas={visibles}
             minWidth="md:min-w-[820px]"
             filaClase={() => 'transition hover:bg-slate-50/70'}
             ficha={{ titulo: (m) => m.descripcion, subtitulo: (m) => m.codigo }}
